@@ -23,12 +23,20 @@ Mysite/
 │   └── subpage.css         # Shared styles for summary, project1, and media pages
 │
 ├── js/                     # ⚡ Clean, Modular JavaScript Architecture
-│   ├── config.js           # ⚙️ ALL SETTINGS (Speeds, sizes, button links, line modes)
+│   ├── card-config.js      # 🎴 Card controls (speeds, colors, peel flaps, button routes, eye)
+│   ├── projects-config.js  # 🗂️ Project catalog (card titles, custom routes, grid spacing)
+│   ├── sticker-config.js   # 🏷️ Sticker controls (physics, 3D world lighting, PBR gloss sheen)
+│   ├── config.js           # ⚙️ Master configuration hub (unifies all configs into CardConfig)
 │   ├── geometry.js         # 📐 Mathematical wobbly polygon generator & collision math
 │   ├── card-render.js      # 🖌️ Card SVG outline & dynamic polygon corner clipping
 │   ├── card-buttons.js     # 🔘 Action buttons (sqA, sqB, sqC), Figma eye, proximity & highlights
-│   ├── card-transitions.js  # 🚀 1200px peel flyaway, loading bar hold, and page navigation
-│   ├── card.js             # 🎮 Interactive controller (mouse/touch drag, keyboard focus, reset)
+│   ├── card-transitions.js # 🚀 1200px peel flyaway, loading bar hold, and page navigation
+│   ├── card-gestures.js    # 🖐️ Drag physics, mobile hold delay, sway wobble, and tap click
+│   ├── card-accessibility.js # ⌨️ Keyboard Tab focus nudging and Enter/Space activation
+│   ├── card.js             # 🎮 Interactive card coordinator (wires render, buttons, and physics)
+│   ├── sticker-optics.js   # 💡 PBR gloss shaders (specular hotspot, fresnel rim, 3D world lighting)
+│   ├── sticker-instance.js # 🖐️ Interactive sticker instance (drag physics, wake/sleep, card clamping)
+│   ├── sticker.js          # 🕹️ Global sticker orchestrator (registration, compound states, resize escape)
 │   ├── transitions.js      # 🔄 Subpage transition coordinate sync
 │   └── main.js             # 🏁 Initializes cards and handles instant back-button (bfcache)
 │
@@ -50,12 +58,20 @@ Keeping each file under **200–300 lines** ensures fast agent diffing, zero too
 
 | If you encounter an issue with... | Open this file: | What it controls: |
 | :--- | :--- | :--- |
-| **Settings, speeds, delays, or URLs** | [`js/config.js`](js/config.js) | All constants, routes, button labels, and timing properties. |
+| **Card speeds, peel shape, button routes, or eye** | [`js/card-config.js`](js/card-config.js) | Card dimensions, flap coordinates, button labels, transitions. |
+| **Project titles, card list, or grid spacing** | [`js/projects-config.js`](js/projects-config.js) | Project array, per-card routes, top padding & gaps. |
+| **Sticker physics, 3D lighting, gloss, or shadows** | [`js/sticker-config.js`](js/sticker-config.js) | Specular highlights, world light source, sticker positions. |
+| **Global configuration namespace** | [`js/config.js`](js/config.js) | Master hub assembling CardConfig for all scripts. |
 | **Math, wobbles, or triangle hit testing** | [`js/geometry.js`](js/geometry.js) | Pure mathematical functions for wobbly polygons and points. |
 | **Wobbly borders or card edge clipping** | [`js/card-render.js`](js/card-render.js) | Dynamic SVG polygon clipping and border rendering. |
 | **Button selection, eye icon, or green highlights** | [`js/card-buttons.js`](js/card-buttons.js) | Button SVGs, proximity hit testing, active scale/color, and eyes. |
 | **Peel flyaway, loading bar, or page redirect** | [`js/card-transitions.js`](js/card-transitions.js) | 1200px flyaway tween, behind-card text lock, and navigation. |
-| **Mouse drag, touch, click emulation, or Tab key** | [`js/card.js`](js/card.js) | Drag physics, sway wobble, click emulation, and keyboard access. |
+| **Mouse drag, touch, sway wobble, or tap click** | [`js/card-gestures.js`](js/card-gestures.js) | Pointer drag physics, mobile hold delay, tap-click emulation. |
+| **Keyboard focus, Tab key nudge, or Enter key** | [`js/card-accessibility.js`](js/card-accessibility.js) | Focus coordinates nudge, Tab navigation, and Enter/Space trigger. |
+| **Card initialization, wiring, or bfcache reset** | [`js/card.js`](js/card.js) | Card component setup, routes resolution, and bfcache reset. |
+| **Specular gloss, 3D room light, or shader falloff** | [`js/sticker-optics.js`](js/sticker-optics.js) | Blinn-Phong half-vectors, fresnel, diffuse shadow, and reflections. |
+| **Sticker drag physics, tap toggle, or clamping** | [`js/sticker-instance.js`](js/sticker-instance.js) | Single-pointer lock, wake/sleep bounce, parent-child grouping. |
+| **Sticker compound state, collision escape, or RAF** | [`js/sticker.js`](js/sticker.js) | Global sticker registry, compound states, resize observer, gyro loop. |
 | **Page startup or browser back-button (bfcache)** | [`js/main.js`](js/main.js) | Instant in-place card resets on page restore. |
 
 ### 3. Legacy Files
@@ -66,7 +82,7 @@ Keeping each file under **200–300 lines** ensures fast agent diffing, zero too
 ## 🛠️ How to Customize Things Easily (Cheat Sheet)
 
 ### 1. Changing Animation Speeds or Button Links
-Open [`js/config.js`](js/config.js):
+Open [`js/card-config.js`](js/card-config.js):
 - **Change Button Links**: Find `routes` to change which HTML page opens when clicking `Summary`, `View Project`, or `Media`:
   ```javascript
   const routes = {

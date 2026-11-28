@@ -1,0 +1,354 @@
+/* ====================================================
+   UNIVERSAL TRAVELING MARQUEE SELECTOR (INVERTING XOR LINE)
+   - Dual-direction Mac-style marching ants (starts Top-Left, meets Bottom-Right)
+   - Difference blending: Black on white, White on black, Inverse on colors
+   - Transparent interior: zero obstruction of content
+   - Zero legacy blue focus rings
+   ==================================================== */
+
+:root {
+  --marquee-dash-array: 6 4;
+  --marquee-width: 1.5px;
+  --marquee-speed: 0.35s;
+  --marquee-cycle: -20px;
+  --marquee-travel-speed: 0.22s;
+  --marquee-pad-top: 4px;
+  --marquee-pad-right: 4px;
+  --marquee-pad-bottom: 4px;
+  --marquee-pad-left: 4px;
+
+  /* Typography variables for typing hero */
+  --typing-font-size: 28px;
+  --typing-font-weight: 400;
+  --typing-font-family: 'Departure Mono', monospace;
+  --typing-padding-left: 32px;
+  --typing-line-height: 1.3;
+  --typing-lines: 4;
+  --typing-box-height: calc(var(--typing-lines, 4) * var(--typing-line-height, 1.3) * 1em);
+  --typing-box-width: 380px;
+  --typing-mobile-box-width: 300px;
+}
+
+/* ----------------------------------------------------
+   1. TOP HEADER SECTION & 50/50 TYPING HERO
+   ---------------------------------------------------- */
+.top-section {
+  position: relative;
+  width: 100%;
+  min-height: 220px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 40px 24px 20px;
+  overflow: visible;
+  z-index: 20;
+}
+
+.top-section.is-hidden,
+.marquee-badge-box.is-hidden,
+.header-typing-box.is-hidden {
+  display: none !important;
+  min-height: 0 !important;
+  height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+/* 50 / 50 Split Layout: Fixed columns that never change width */
+.top-header-wrap {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 32px;
+  position: relative;
+  max-width: 960px;
+  width: 100%;
+}
+
+/* Left Half: Stable, left-aligned text container */
+.header-left-col {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  padding-left: var(--typing-padding-left, 32px);
+}
+
+.header-typing-box {
+  display: flex;
+  flex-direction: column;
+  justify-content: center; /* Vertical centering inside the 4-line box */
+  align-items: flex-start;
+  font-family: var(--typing-font-family, 'Departure Mono', monospace);
+  font-size: var(--typing-font-size, 28px);
+  font-weight: var(--typing-font-weight, 400);
+  color: #111111;
+  letter-spacing: -0.01em;
+  user-select: text !important;
+  -webkit-user-select: text !important;
+  text-align: left;
+  line-height: var(--typing-line-height, 1.3);
+  /* Fixed 4-line height so paragraph never resizes layout during typing or deleting */
+  height: var(--typing-box-height, calc(4 * 1.3em));
+  min-height: var(--typing-box-height, calc(4 * 1.3em));
+  width: 100%;
+  max-width: var(--typing-box-width, 380px);
+  overflow: visible;
+  cursor: text;
+}
+
+.header-typing-inner {
+  display: block;
+  width: 100%;
+  text-align: left;
+  line-height: var(--typing-line-height, 1.3);
+}
+
+.header-typing-box ::selection,
+.header-typing-box *::selection {
+  background-color: #111111 !important;
+  color: #ffffff !important;
+}
+
+.typing-text {
+  display: inline;
+  padding: 1px 2px;
+  border-radius: 1px;
+  user-select: text !important;
+  -webkit-user-select: text !important;
+  transition: background-color 0.05s ease, color 0.05s ease;
+}
+
+/* Authentic text selection highlight (Ctrl+A inversion) */
+.typing-text.is-selected {
+  background-color: #111111 !important;
+  color: #ffffff !important;
+}
+
+/* Standard native browser text input caret */
+.typing-cursor {
+  display: inline-block;
+  width: 1.5px;
+  height: 1.15em;
+  background-color: #111111;
+  margin-left: 1.5px;
+  vertical-align: -0.15em;
+  animation: standardBrowserCaret 1s step-end infinite;
+}
+
+.typing-cursor.is-hidden {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
+@keyframes standardBrowserCaret {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Right Half: Balant photo */
+.header-right-col {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Responsive adjustments (Mobile / Tablet 1-Column) */
+@media (max-width: 768px) {
+  :root {
+    --typing-padding-left: 0px !important;
+  }
+
+  .top-section {
+    padding: 24px 16px 16px;
+    min-height: auto;
+  }
+
+  /* Vertical stack on mobile: Image on TOP, typing text BELOW */
+  .top-header-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+  }
+
+  /* 1. Balant image on mobile: at the TOP, in the CENTER, and SMALL */
+  .header-right-col {
+    order: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  /* Image badge is small, non-movable, stationary on mobile */
+  .marquee-badge-box {
+    cursor: default !important;
+    touch-action: auto !important;
+    user-select: none;
+    -webkit-user-select: none;
+    transform: none !important;
+  }
+
+  .top-badge-img {
+    width: 76px !important;
+    height: auto !important;
+  }
+
+  /* 2. Para/text on mobile: below image, centered container in position, left-aligned text, fixed 4 lines height */
+  .header-left-col {
+    order: 2;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  .header-typing-box {
+    display: flex;
+    flex-direction: column;
+    justify-content: center; /* Vertical centering inside the 4-line box on mobile */
+    align-items: flex-start;
+    text-align: left;
+    width: min(var(--typing-mobile-box-width, 300px), 100%);
+    max-width: var(--typing-mobile-box-width, 300px);
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    font-size: clamp(20px, 5.5vw, var(--typing-font-size, 28px));
+    line-height: var(--typing-line-height, 1.3);
+    height: calc(var(--typing-lines, 4) * var(--typing-line-height, 1.3) * 1em);
+    min-height: calc(var(--typing-lines, 4) * var(--typing-line-height, 1.3) * 1em);
+  }
+}
+
+/* ----------------------------------------------------
+   2. MARQUEE BADGE (HOME TARGET)
+   ---------------------------------------------------- */
+.marquee-badge-box {
+  position: relative;
+  display: inline-block;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.marquee-badge-box.is-dragging {
+  cursor: grabbing;
+}
+
+.top-badge-img {
+  display: block;
+  width: 134px;
+  height: auto;
+  image-rendering: pixelated;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: crisp-edges;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+/* ----------------------------------------------------
+   3. UNIVERSAL TRAVELING SELECTOR RETICLE
+   - mix-blend-mode: difference blends with the whole page:
+     White background (255) -> Stroke inverts to BLACK (0)
+     Black card/text (0)   -> Stroke inverts to WHITE (255)
+     Color -> Stroke inverts to its complementary color
+   - Removed will-change / 3D transforms to prevent Chromium
+     layer isolation from swallowing the background!
+   ---------------------------------------------------- */
+.marquee-universal-reticle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  background: transparent !important;
+  z-index: 10000;
+  box-sizing: border-box;
+  mix-blend-mode: difference;
+  opacity: 1;
+  visibility: visible;
+  /* Smooth gliding transition between targets */
+  transition: transform var(--marquee-travel-speed, 0.22s) cubic-bezier(0.2, 0.9, 0.3, 1),
+              width var(--marquee-travel-speed, 0.22s) cubic-bezier(0.2, 0.9, 0.3, 1),
+              height var(--marquee-travel-speed, 0.22s) cubic-bezier(0.2, 0.9, 0.3, 1),
+              opacity 0.15s ease;
+}
+
+/* Hidden during normal mouse usage outside the balant badge */
+.marquee-universal-reticle.is-hidden {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  transition: opacity 0.15s ease, visibility 0.15s ease;
+}
+
+/* Zero transition lag while actively dragging */
+.marquee-universal-reticle.is-dragging-fast {
+  transition: none !important;
+}
+
+/* SVG Container for Marching Ants */
+.marquee-reticle-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* Dual-Branch Mac-Style Marching Ants */
+.marquee-branch {
+  fill: none !important;
+  stroke: #ffffff !important; /* Pure white so difference calculates exact (255 - pixel) */
+  stroke-width: var(--marquee-width, 1.5px);
+  stroke-dasharray: var(--marquee-dash-array, 6 4);
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+  vector-effect: non-scaling-stroke;
+  animation: macMarchingAnts var(--marquee-speed, 0.35s) linear infinite;
+}
+
+/* Smooth forward flow along both branches */
+@keyframes macMarchingAnts {
+  0% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: var(--marquee-cycle, -20px);
+  }
+}
+
+/* ----------------------------------------------------
+   4. DISABLE ALL LEGACY BLUE FOCUS RINGS
+   ---------------------------------------------------- */
+.custom-focus {
+  display: none !important;
+}
+
+*:focus,
+*:focus-visible,
+g:focus,
+g:focus-visible,
+.wrap:focus,
+.wrap:focus-visible {
+  outline: none !important;
+}
+
+/* Make cards cleanly focusable for Tab navigation */
+.wrap {
+  cursor: pointer;
+}

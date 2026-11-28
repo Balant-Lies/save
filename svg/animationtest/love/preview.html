@@ -1,0 +1,1968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Love Icon — Multi-Track Animation Director</title>
+  <style>
+    @font-face {
+      font-family: 'Departure Mono';
+      src: url('../../../fonts/DepartureMono-Regular.woff2') format('woff2');
+      font-weight: 400;
+      font-style: normal;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #0c0d0f;
+      --panel-bg: #14161a;
+      --panel-border: #23272f;
+      --text-main: #f3f4f6;
+      --text-muted: #8b929e;
+      --accent: #ff3366;
+      --accent-glow: rgba(255, 51, 102, 0.35);
+      --accent-blue: #38bdf8;
+      --accent-purple: #a855f7;
+      --accent-green: #22c55e;
+      --accent-amber: #f59e0b;
+      --accent-gold: #fbbf24;
+      --font-mono: 'Departure Mono', monospace, monospace;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.4;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* TOP BAR */
+    header {
+      background: var(--panel-bg);
+      border-bottom: 1px solid var(--panel-border);
+      padding: 10px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-title span.heart-icon {
+      color: var(--accent);
+      font-size: 16px;
+    }
+
+    .brand-badge {
+      font-size: 10px;
+      background: #20242c;
+      color: var(--accent-amber);
+      padding: 2px 7px;
+      border-radius: 3px;
+      border: 1px solid #2e3440;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      background: #1e2229;
+      color: var(--text-main);
+      border: 1px solid var(--panel-border);
+      padding: 6px 14px;
+      border-radius: 4px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      background: #282d36;
+      border-color: #3f4754;
+      color: #fff;
+    }
+
+    button.btn-accent {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+      font-weight: 700;
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+
+    button.btn-accent:hover {
+      background: #e02456;
+    }
+
+    button.btn-active {
+      background: var(--accent-blue);
+      border-color: var(--accent-blue);
+      color: #0b1928;
+      font-weight: 700;
+    }
+
+    /* MAIN STAGE & INSPECTOR LAYOUT */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 420px;
+      flex: 1;
+      min-height: 0;
+      position: relative;
+    }
+
+    /* CENTER STAGE */
+    .stage-area {
+      background: #08090a;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      background-image: 
+        radial-gradient(#1a1d24 1px, transparent 1px),
+        radial-gradient(#1a1d24 1px, #08090a 1px);
+      background-size: 24px 24px;
+      background-position: 0 0, 12px 12px;
+    }
+
+    .stage-toolbar {
+      padding: 10px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(18, 20, 24, 0.7);
+      border-bottom: 1px solid var(--panel-border);
+      backdrop-filter: blur(8px);
+    }
+
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .stage-viewports {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 40px;
+      padding: 20px;
+    }
+
+    /* PRIMARY VIEWPORT CARD */
+    .viewport-card {
+      background: rgba(20, 23, 28, 0.85);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+      position: relative;
+    }
+
+    .viewport-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      justify-content: space-between;
+    }
+
+    .viewport-canvas-wrap {
+      width: 310px;
+      height: 320px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0f1115;
+      border: 1px dashed #262b36;
+      border-radius: 6px;
+      overflow: visible;
+    }
+
+    .love-svg-live {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    /* GHOST OVERLAYS */
+    .ghost-path-start {
+      fill: none;
+      stroke: var(--accent-blue);
+      stroke-width: 1.5;
+      stroke-dasharray: 3 3;
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    .ghost-path-end {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 1.5;
+      stroke-dasharray: 3 3;
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    .ghost-flame-start {
+      fill: none;
+      stroke: var(--accent-gold);
+      stroke-width: 1.5;
+      stroke-dasharray: 2 2;
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    .ghost-flame-up {
+      fill: none;
+      stroke: var(--accent-amber);
+      stroke-width: 1.5;
+      stroke-dasharray: 2 2;
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    .ghost-flame-loop {
+      fill: none;
+      stroke: #ef4444;
+      stroke-width: 1.5;
+      stroke-dasharray: 2 2;
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    .ghost-eye-start {
+      fill: none;
+      stroke: var(--accent-purple);
+      stroke-width: 1.5;
+      stroke-dasharray: 2 2;
+      opacity: 0.6;
+      pointer-events: none;
+    }
+
+    .ghost-eye-final {
+      fill: none;
+      stroke: #c084fc;
+      stroke-width: 1.5;
+      stroke-dasharray: 2 2;
+      opacity: 0.85;
+      pointer-events: none;
+    }
+
+    /* CONTEXT VIEWPORTS (BUTTON SCALE) */
+    .context-previews {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .context-box {
+      background: #14161a;
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .diamond-preview-wrap {
+      width: 80px;
+      height: 80px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .diamond-shape {
+      width: 48px;
+      height: 48px;
+      background: #1a1a1a;
+      transform: rotate(45deg);
+      border: 1px solid #444;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: transform 0.2s, background 0.2s;
+    }
+
+    .diamond-shape.active {
+      transform: rotate(45deg) scale(1.15);
+      background: #000;
+      border-color: var(--accent);
+    }
+
+    .diamond-svg-inner {
+      width: 34px;
+      height: 34px;
+      transform: rotate(-45deg);
+      overflow: visible;
+    }
+
+    /* RIGHT PANEL: RELATIVE TIMING CHANNELS */
+    .inspector-panel {
+      background: var(--panel-bg);
+      border-left: 1px solid var(--panel-border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--panel-border);
+      font-weight: 700;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #101215;
+    }
+
+    .panel-body {
+      padding: 14px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    /* CHANNEL CARD */
+    .channel-card {
+      background: #181b21;
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      padding: 12px;
+      margin-bottom: 12px;
+      transition: border-color 0.15s;
+    }
+
+    .channel-card.channel-pos {
+      border-left: 3px solid var(--accent-blue);
+    }
+
+    .channel-card.channel-morph {
+      border-left: 3px solid var(--accent);
+    }
+
+    .channel-card.channel-flame {
+      border-left: 3px solid var(--accent-amber);
+    }
+
+    .channel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .channel-title {
+      font-weight: 700;
+      font-size: 11.5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .channel-status {
+      font-size: 9px;
+      padding: 2px 5px;
+      border-radius: 3px;
+      text-transform: uppercase;
+    }
+
+    .channel-status.ready {
+      background: rgba(34, 197, 94, 0.15);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.3);
+    }
+
+    .channel-status.pending {
+      background: rgba(245, 158, 11, 0.15);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    .channel-controls-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .param-group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .param-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .param-val {
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      -webkit-appearance: none;
+      background: #0b0d10;
+      height: 6px;
+      border-radius: 3px;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+    }
+
+    input.slider-blue::-webkit-slider-thumb {
+      background: var(--accent-blue);
+    }
+
+    input.slider-amber::-webkit-slider-thumb {
+      background: var(--accent-amber);
+    }
+
+    input.slider-purple::-webkit-slider-thumb {
+      background: var(--accent-purple);
+    }
+
+    select {
+      width: 100%;
+      background: #0b0d10;
+      border: 1px solid #282d36;
+      color: #ffffff;
+      padding: 5px 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      border-radius: 3px;
+      outline: none;
+    }
+
+    /* BOTTOM TIMELINE CONTROLS */
+    .timeline-container {
+      background: var(--panel-bg);
+      border-top: 1px solid var(--panel-border);
+      padding: 10px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 10;
+    }
+
+    .timeline-transport {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .transport-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .timecode-pill {
+      font-size: 12px;
+      background: #0a0b0d;
+      color: var(--accent);
+      padding: 4px 10px;
+      border-radius: 4px;
+      border: 1px solid #22262e;
+      min-width: 110px;
+      text-align: center;
+    }
+
+    .track-scrubber-bar {
+      position: relative;
+      height: 52px;
+      background: #090a0d;
+      border-radius: 5px;
+      border: 1px solid var(--panel-border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-evenly;
+      padding: 4px 12px;
+    }
+
+    .main-scrubber {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      width: calc(100% - 24px);
+      -webkit-appearance: none;
+      background: transparent;
+      outline: none;
+      cursor: pointer;
+      z-index: 5;
+    }
+
+    .main-scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 42px;
+      background: #ffffff;
+      border: 2px solid var(--accent);
+      border-radius: 3px;
+      cursor: ew-resize;
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+
+    .channel-bars-track {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      top: 6px;
+      bottom: 6px;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .track-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 8px;
+      position: relative;
+    }
+
+    .channel-span {
+      height: 6px;
+      border-radius: 2px;
+      opacity: 0.85;
+      transition: width 0.05s, margin-left 0.05s;
+    }
+
+    /* CODE EXPORT MODAL */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.8);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      width: 760px;
+      max-width: 90vw;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.8);
+    }
+
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--panel-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+    }
+
+    .modal-body {
+      padding: 18px;
+      max-height: 70vh;
+      overflow-y: auto;
+    }
+
+    .code-preview {
+      background: #08090b;
+      border: 1px solid #23272e;
+      padding: 14px;
+      color: #4ade80;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      border-radius: 4px;
+      line-height: 1.5;
+      white-space: pre;
+      overflow-x: auto;
+      user-select: text;
+    }
+
+    .modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--panel-border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <div class="brand">
+      <div class="brand-title">
+        <span class="heart-icon">♥</span>
+        LOVE ICON ANIMATION DIRECTOR
+      </div>
+      <div class="brand-badge">STEP 3: COMPOSITE (HAND + FLAME + EYE)</div>
+    </div>
+    <div class="header-actions">
+      <button id="btnExportCode" class="btn-accent">
+        ⚡ Export GSAP Timing Code
+      </button>
+    </div>
+  </header>
+
+  <!-- WORKSPACE -->
+  <div class="workspace">
+
+    <!-- CENTER STAGE -->
+    <div class="stage-area">
+      <div class="stage-toolbar">
+        <div class="toolbar-left">
+          <button id="btnToggleGhosts" class="btn-active">
+            👻 Ghosts: ON
+          </button>
+          <button id="btnToggleSlowMo">
+            🐢 0.5x Slow-Mo
+          </button>
+          <button id="btnResetHand">
+            ↺ Replay Intro
+          </button>
+        </div>
+        <div class="toolbar-right">
+          <span style="color: var(--text-muted); font-size: 11px;">
+            Hand: <span style="color: var(--accent-blue);">+23,+26</span> | Flame: <span style="color: var(--accent-amber);">Flare ➔ Active</span> | Eye: <span style="color: var(--accent-purple);">High ➔ Low (-7px)</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="stage-viewports">
+        <!-- Hero Canvas -->
+        <div class="viewport-card">
+          <div class="viewport-label">
+            <span>Primary Director Stage (ViewBox 0 0 115 120)</span>
+            <span style="font-size: 9px; color: var(--accent-amber);" id="lblActiveFlamePhase">Phase: Flare-Up</span>
+          </div>
+          <div class="viewport-canvas-wrap">
+            <svg id="stageSvgLive" class="love-svg-live" viewBox="0 0 115 120">
+              <!-- Card boundary outline -->
+              <rect x="0" y="0" width="84.0393" height="87.1825" fill="#ffffff" stroke="#333a46" stroke-width="0.8" rx="2"/>
+
+              <!-- 1. Top Leaf (Static) -->
+              <path id="pathTopLeaf" d="M25.8652 29.4748C32.2891 27.9109 38.9732 9.97009 38.9732 9.97009C38.9732 9.97009 21.3803 6.03203 14.9402 10.6122C8.50021 15.1925 5.77439 29.1984 5.77439 29.1984C5.77439 29.1984 19.4412 31.0388 25.8652 29.4748Z" fill="black" stroke-width="1.20948" stroke="black"/>
+
+              <!-- Eye Ghost Overlays (Start low & Final high) -->
+              <path id="ghostEyeStart" class="ghost-eye-start"/>
+              <path id="ghostEyeFinal" class="ghost-eye-final"/>
+
+              <!-- 2. Dynamic Eye Track (Upward Peek / Glance) -->
+              <g id="groupEye" transform="translate(0, 0)">
+                <path id="pathEye" d="M28.2509 23.5945C30.2069 26.9718 29.0548 31.2952 25.6776 33.2513C22.3004 35.2073 17.9769 34.0552 16.0209 30.678C14.0649 27.3008 15.217 22.9773 18.5942 21.0213C21.9714 19.0652 26.2949 20.2173 28.2509 23.5945Z" stroke-width="3.62843" stroke="white" fill="none"/>
+              </g>
+
+              <!-- Flame Ghost Overlays -->
+              <path id="ghostFlameStart" class="ghost-flame-start"/>
+              <path id="ghostFlameUp" class="ghost-flame-up"/>
+
+              <!-- 3. Dynamic Flame (Outer Black Flame & Inner White Core) -->
+              <path id="pathFlameBlack" fill="black" stroke="black"/>
+              <path id="pathFlameWhite" fill="white" stroke="white"/>
+
+              <!-- Hand Ghost Overlays (Displaced Start & Resting End) -->
+              <g id="ghostDisplacedGroup" transform="translate(23, 26)">
+                <path id="ghostStart" class="ghost-path-start"/>
+              </g>
+              <g id="ghostRestingGroup" transform="translate(0, 0)">
+                <path id="ghostEnd" class="ghost-path-end"/>
+              </g>
+
+              <!-- 4. Dynamic Hand: Wrapper Group (Position Track) + Inner Path (Finger Morph Track) -->
+              <g id="groupHand" transform="translate(0, 0)">
+                <path id="pathHandLive" fill="black" stroke="white" stroke-width="8" paint-order="stroke fill" stroke-linejoin="round" stroke-linecap="round"/>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Button Scale Previews -->
+        <div class="context-previews">
+          <div class="context-box">
+            <div class="viewport-label">Normal Button Size</div>
+            <div class="diamond-preview-wrap">
+              <div class="diamond-shape">
+                <svg class="diamond-svg-inner" viewBox="0 0 115 120">
+                  <path d="M25.8652 29.4748C32.2891 27.9109 38.9732 9.97009 38.9732 9.97009C38.9732 9.97009 21.3803 6.03203 14.9402 10.6122C8.50021 15.1925 5.77439 29.1984 5.77439 29.1984C5.77439 29.1984 19.4412 31.0388 25.8652 29.4748Z" fill="white"/>
+                  <g id="btnGroupEye" transform="translate(0, 0)">
+                    <path id="btnEye" d="M28.2509 23.5945C30.2069 26.9718 29.0548 31.2952 25.6776 33.2513C22.3004 35.2073 17.9769 34.0552 16.0209 30.678C14.0649 27.3008 15.217 22.9773 18.5942 21.0213C21.9714 19.0652 26.2949 20.2173 28.2509 23.5945Z" stroke-width="3.62843" stroke="black" fill="none"/>
+                  </g>
+                  <path id="btnFlameBlack" fill="white" stroke="white"/>
+                  <path id="btnFlameWhite" fill="black" stroke="black"/>
+                  <g id="btnGroupHand" transform="translate(0, 0)">
+                    <path id="btnContextHand" fill="white" stroke="black" stroke-width="8" paint-order="stroke fill"/>
+                  </g>
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <div class="context-box">
+            <div class="viewport-label">Active Hover (Scale 1.15)</div>
+            <div class="diamond-preview-wrap">
+              <div class="diamond-shape active">
+                <svg class="diamond-svg-inner" viewBox="0 0 115 120">
+                  <path d="M25.8652 29.4748C32.2891 27.9109 38.9732 9.97009 38.9732 9.97009C38.9732 9.97009 21.3803 6.03203 14.9402 10.6122C8.50021 15.1925 5.77439 29.1984 5.77439 29.1984C5.77439 29.1984 19.4412 31.0388 25.8652 29.4748Z" fill="white"/>
+                  <g id="btnHoverGroupEye" transform="translate(0, 0)">
+                    <path id="btnHoverEye" d="M28.2509 23.5945C30.2069 26.9718 29.0548 31.2952 25.6776 33.2513C22.3004 35.2073 17.9769 34.0552 16.0209 30.678C14.0649 27.3008 15.217 22.9773 18.5942 21.0213C21.9714 19.0652 26.2949 20.2173 28.2509 23.5945Z" stroke-width="3.62843" stroke="black" fill="none"/>
+                  </g>
+                  <path id="btnHoverFlameBlack" fill="white" stroke="white"/>
+                  <path id="btnHoverFlameWhite" fill="black" stroke="black"/>
+                  <g id="btnHoverGroupHand" transform="translate(0, 0)">
+                    <path id="btnContextHoverHand" fill="white" stroke="black" stroke-width="8" paint-order="stroke fill"/>
+                  </g>
+                </svg>
+              </div>
+            </div>
+          </div>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL: RELATIVE TIMING CHANNELS -->
+    <div class="inspector-panel">
+      <div class="panel-header">
+        <span>Timeline Inspector & Channels</span>
+        <span style="font-size: 10px; color: var(--accent);">Decoupled Tracks</span>
+      </div>
+      <div class="panel-body">
+
+        <!-- CHANNEL 1A: HAND POSITION SHIFT -->
+        <div class="channel-card channel-pos">
+          <div class="channel-header">
+            <span class="channel-title">
+              <span style="color: var(--accent-blue);">✥</span> 1A. Hand Position Shift
+            </span>
+            <span class="channel-status ready">Live Track</span>
+          </div>
+
+          <div class="channel-controls-grid">
+            <div class="param-group">
+              <div class="param-label">
+                <span>Start Delay</span>
+                <span id="lblPosDelay" class="param-val">0.10s</span>
+              </div>
+              <input type="range" id="rngPosDelay" class="slider-blue" min="0" max="1.0" step="0.05" value="0.10">
+            </div>
+
+            <div class="param-group">
+              <div class="param-label">
+                <span>Duration</span>
+                <span id="lblPosDuration" class="param-val">0.75s</span>
+              </div>
+              <input type="range" id="rngPosDuration" class="slider-blue" min="0.1" max="1.5" step="0.05" value="0.75">
+            </div>
+          </div>
+
+          <div class="param-group" style="margin-bottom: 8px;">
+            <div class="param-label">
+              <span>Position Motion Curve</span>
+            </div>
+            <select id="selPosEase">
+              <option value="power2.out">Power2 Out (Decelerate into resting pose)</option>
+              <option value="power3.out" selected>Power3 Out (Fast swoop & graceful stop)</option>
+              <option value="back.out(1.7)">Back Out (Overshoot bounce into position)</option>
+              <option value="bounce.out">Bounce Out (Playful impact bounce)</option>
+              <option value="sine.inOut">Sine In-Out (Silky pendulum swing)</option>
+              <option value="linear">Linear (Uniform glide)</option>
+            </select>
+          </div>
+
+          <div class="channel-controls-grid">
+            <div class="param-group">
+              <div class="param-label">
+                <span>Shift X</span>
+                <span id="lblShiftX" class="param-val">+23px</span>
+              </div>
+              <input type="range" id="rngShiftX" class="slider-blue" min="0" max="40" step="1" value="23">
+            </div>
+            <div class="param-group">
+              <div class="param-label">
+                <span>Shift Y</span>
+                <span id="lblShiftY" class="param-val">+26px</span>
+              </div>
+              <input type="range" id="rngShiftY" class="slider-blue" min="0" max="40" step="1" value="26">
+            </div>
+          </div>
+
+          <div class="param-group">
+            <div class="param-label">
+              <span>Shift Direction</span>
+            </div>
+            <select id="selPosDirection">
+              <option value="displacedToRest" selected>Displaced (+23,+26) ➔ Resting (0,0)</option>
+              <option value="restToDisplaced">Resting (0,0) ➔ Displaced (+23,+26)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- CHANNEL 1B: FINGER VERTEX MORPH -->
+        <div class="channel-card channel-morph">
+          <div class="channel-header">
+            <span class="channel-title">
+              <span style="color: var(--accent);">✌</span> 1B. Finger Vertex Morph
+            </span>
+            <span class="channel-status ready">Live Track</span>
+          </div>
+
+          <div class="channel-controls-grid">
+            <div class="param-group">
+              <div class="param-label">
+                <span>Start Delay</span>
+                <span id="lblMorphDelay" class="param-val">+0.15s</span>
+              </div>
+              <input type="range" id="rngMorphDelay" min="0" max="1.0" step="0.05" value="0.15">
+            </div>
+
+            <div class="param-group">
+              <div class="param-label">
+                <span>Duration</span>
+                <span id="lblMorphDuration" class="param-val">0.40s</span>
+              </div>
+              <input type="range" id="rngMorphDuration" min="0.1" max="1.5" step="0.05" value="0.40">
+            </div>
+          </div>
+
+          <div class="param-group">
+            <div class="param-label">
+              <span>Finger Morph Curve</span>
+            </div>
+            <select id="selMorphEase">
+              <option value="sine.inOut" selected>Sine In-Out (Natural biological rhythm)</option>
+              <option value="back.out(1.7)">Back Out (Finger snap overshoot)</option>
+              <option value="elastic.out(1, 0.4)">Elastic Out (Lively rubber curl)</option>
+              <option value="power2.inOut">Power2 In-Out (Silky smooth bend)</option>
+              <option value="linear">Linear (Constant interpolation)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- CHANNEL 2: FLAME (PROCEDURAL VERTEX NOISE & FLARE-UP) -->
+        <div class="channel-card channel-flame">
+          <div class="channel-header">
+            <span class="channel-title">
+              <span style="color: var(--accent-amber);">🔥</span> 2. Flame (Noisy Vertex Morph)
+            </span>
+            <span class="channel-status ready">Live Noise Engine</span>
+          </div>
+
+          <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px;">
+            Continuous procedural vertex noise active from ember start, through flare-up, and continuing throughout!
+          </div>
+
+          <!-- VERTEX NOISE DYNAMICS -->
+          <div style="background: rgba(0,0,0,0.3); border: 1px solid #282d36; border-radius: 5px; padding: 10px; margin-bottom: 10px;">
+            <div style="font-size: 10px; color: var(--accent-gold); font-weight: 700; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
+              <span>PROCEDURAL VERTEX NOISE (ACTIVE THROUGHOUT)</span>
+              <span id="lblNoiseLiveStatus" style="font-size: 9px; background: rgba(34, 197, 94, 0.2); color: #4ade80; padding: 2px 5px; border-radius: 3px;">Continuous</span>
+            </div>
+
+            <div class="channel-controls-grid">
+              <div class="param-group">
+                <div class="param-label">
+                  <span>Noise Power / Scale</span>
+                  <span id="lblNoisePower" class="param-val" style="color: var(--accent-amber);">3.6px</span>
+                </div>
+                <input type="range" id="rngNoisePower" class="slider-amber" min="0" max="8.0" step="0.1" value="3.6">
+              </div>
+
+              <div class="param-group">
+                <div class="param-label">
+                  <span>Noise Speed</span>
+                  <span id="lblNoiseSpeed" class="param-val" style="color: var(--accent-gold);">0.4x</span>
+                </div>
+                <input type="range" id="rngNoiseSpeed" class="slider-amber" min="0.1" max="3.0" step="0.1" value="0.4">
+              </div>
+            </div>
+
+            <div class="channel-controls-grid" style="margin-bottom: 0;">
+              <div class="param-group">
+                <div class="param-label">
+                  <span>Crackle / Turbulence</span>
+                  <span id="lblNoiseTurbulence" class="param-val">100%</span>
+                </div>
+                <input type="range" id="rngNoiseTurbulence" class="slider-amber" min="0" max="100" step="5" value="100">
+              </div>
+
+              <div class="param-group">
+                <div class="param-label">
+                  <span>Height Stretch</span>
+                  <span id="lblNoiseStretch" class="param-val">0%</span>
+                </div>
+                <input type="range" id="rngNoiseStretch" class="slider-amber" min="0" max="100" step="5" value="0">
+              </div>
+            </div>
+          </div>
+
+          <!-- FLARE-UP TIMING -->
+          <div class="channel-controls-grid">
+            <div class="param-group">
+              <div class="param-label">
+                <span>Flare-Up Delay</span>
+                <span id="lblFlameDelay" class="param-val">+0.15s</span>
+              </div>
+              <input type="range" id="rngFlameDelay" class="slider-amber" min="0" max="1.0" step="0.05" value="0.15">
+            </div>
+
+            <div class="param-group">
+              <div class="param-label">
+                <span>Flare-Up Dur</span>
+                <span id="lblFlameDuration" class="param-val">0.45s</span>
+              </div>
+              <input type="range" id="rngFlameDuration" class="slider-amber" min="0.1" max="1.5" step="0.05" value="0.45">
+            </div>
+          </div>
+
+          <div class="param-group">
+            <div class="param-label">
+              <span>Flare-Up Motion Curve</span>
+            </div>
+            <select id="selFlameEase">
+              <option value="power2.out" selected>Power2 Out (Erupt and settle)</option>
+              <option value="power3.out">Power3 Out (Explosive flare)</option>
+              <option value="back.out(1.4)">Back Out (Overshoot surge)</option>
+              <option value="sine.inOut">Sine In-Out (Gentle kindle)</option>
+              <option value="linear">Linear</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- CHANNEL 3: EYE (UPWARD GLANCE / EMERGENCE) -->
+        <div class="channel-card channel-eye">
+          <div class="channel-header">
+            <span class="channel-title">
+              <span style="color: var(--accent-purple);">👁</span> 3. Eye / Iris Glance
+            </span>
+            <span class="channel-status ready">Live Track</span>
+          </div>
+
+          <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px;">
+            Eye starts high (-7px) and glides down to rest into the leaf behind flame &amp; hand.
+          </div>
+
+          <div class="channel-controls-grid">
+            <div class="param-group">
+              <div class="param-label">
+                <span>Start Delay</span>
+                <span id="lblEyeDelay" class="param-val">+0.25s</span>
+              </div>
+              <input type="range" id="rngEyeDelay" class="slider-purple" min="0" max="1.0" step="0.05" value="0.25">
+            </div>
+
+            <div class="param-group">
+              <div class="param-label">
+                <span>Duration</span>
+                <span id="lblEyeDuration" class="param-val">0.45s</span>
+              </div>
+              <input type="range" id="rngEyeDuration" class="slider-purple" min="0.1" max="1.0" step="0.05" value="0.45">
+            </div>
+          </div>
+
+          <div class="param-group">
+            <div class="param-label">
+              <span>Eye Motion Curve</span>
+            </div>
+            <select id="selEyeEase">
+              <option value="power3.out" selected>Power3 Out (Snappy peek)</option>
+              <option value="power2.out">Power2 Out (Smooth upward glance)</option>
+              <option value="back.out(1.7)">Back Out (Overshoot peek bounce)</option>
+              <option value="elastic.out(1, 0.4)">Elastic Out (Lively rubber spring)</option>
+              <option value="sine.inOut">Sine In-Out (Natural biological drift)</option>
+              <option value="bounce.out">Bounce Out</option>
+              <option value="linear">Linear (Constant glide)</option>
+            </select>
+          </div>
+
+          <div class="channel-controls-grid" style="margin-bottom: 0;">
+            <div class="param-group">
+              <div class="param-label">
+                <span>Travel Distance (ΔY)</span>
+                <span id="lblEyeShiftY" class="param-val" style="color: var(--accent-purple);">-7px</span>
+              </div>
+              <input type="range" id="rngEyeShiftY" class="slider-purple" min="-16" max="0" step="1" value="-7">
+            </div>
+
+            <div class="param-group">
+              <div class="param-label">
+                <span>Direction</span>
+              </div>
+              <select id="selEyeDirection">
+                <option value="finalToStart" selected>Starts High (-7px) ➔ Ends Low / Rest (0px)</option>
+                <option value="startToFinal">Starts Low / Rest (0px) ➔ Ends High (-7px)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- MASTER CYCLE CONTROLS -->
+        <div style="background: #111317; border: 1px solid var(--panel-border); padding: 12px; border-radius: 6px;">
+          <div class="param-label" style="margin-bottom: 6px;">
+            <span>Master Timeline Duration</span>
+            <span id="lblCycleDuration" class="param-val" style="color: var(--accent);">1.20s</span>
+          </div>
+          <input type="range" id="rngCycleDuration" min="0.8" max="4.0" step="0.05" value="1.20">
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- BOTTOM TIMELINE -->
+  <div class="timeline-container">
+    <div class="timeline-transport">
+      <div class="transport-left">
+        <button id="btnPlayPause" class="btn-accent" style="width: 85px; justify-content: center;">
+          ❚❚ Pause
+        </button>
+        <button id="btnReplayIntro" title="Replay Intro Entrance">
+          ↺ Replay
+        </button>
+        <button id="btnStepBack" title="Step back 1 frame (1/60s)">
+          ◄
+        </button>
+        <button id="btnStepFwd" title="Step forward 1 frame (1/60s)">
+          ►
+        </button>
+        <button id="btnLoop">
+          🔁 Loop Intro: OFF
+        </button>
+        <button id="btnYoyo">
+          ⇄ Yoyo: OFF
+        </button>
+        <select id="selSpeed" style="width: 80px;">
+          <option value="0.25">0.25x</option>
+          <option value="0.5">0.5x</option>
+          <option value="1" selected>1.0x</option>
+          <option value="2">2.0x</option>
+        </select>
+      </div>
+
+      <div class="timecode-pill" id="timeDisplay">
+        0.00s / 1.20s
+      </div>
+    </div>
+
+    <!-- Scrubber with visual tracks for each channel -->
+    <div class="track-scrubber-bar">
+      <div class="channel-bars-track">
+        <div class="track-row">
+          <div id="barPos" class="channel-span" style="background: var(--accent-blue); width: 47%; margin-left: 6%;"></div>
+        </div>
+        <div class="track-row">
+          <div id="barMorph" class="channel-span" style="background: var(--accent); width: 34%; margin-left: 9%;"></div>
+        </div>
+        <div class="track-row">
+          <div id="barFlame" class="channel-span" style="background: var(--accent-amber); width: 28%; margin-left: 12%;"></div>
+          <div id="barFlameLoop" class="channel-span" style="background: var(--accent-gold); width: 60%; margin-left: 0%; opacity: 0.45;"></div>
+        </div>
+        <div class="track-row">
+          <div id="barEye" class="channel-span" style="background: var(--accent-purple); width: 25%; margin-left: 12%;"></div>
+        </div>
+      </div>
+      <input type="range" id="mainScrubber" class="main-scrubber" min="0" max="1000" value="0">
+    </div>
+  </div>
+
+  <!-- EXPORT CODE MODAL -->
+  <div class="modal-overlay" id="exportModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span>GSAP Multi-Track Timeline Code for card-buttons.js</span>
+        <button id="btnCloseModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="color: var(--text-muted); margin-bottom: 12px; font-size: 11px;">
+          Composite Hand (Position + Morph), Flame (Continuous Noise), and Eye Glance controller ready to drop into <code>js/card-buttons.js</code>:
+        </p>
+        <div class="code-preview" id="codeBlock"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnCopyCode" class="btn-accent">📋 Copy Code to Clipboard</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ====================================================
+    // 1. HAND VERTICES (22 POINTS MATCHING YOUR SVGS)
+    // ====================================================
+    const handStartCoords = [
+      [48.9999, 26.5], [47.0929, 41.6867], [42.7167, 57.4033], [21.3538, 68.039],
+      [15.0116, 59.6643], [11, 47.5707], [2.5, 49], [3.50083, 61.5],
+      [20.1898, 83.4935], [57.1299, 80.4789], [83.5001, 54.5001], [82.0001, 42.5001],
+      [64.1451, 47.5707], [73.5002, 29.6411], [71.0011, 15], [62.4997, 16.4997],
+      [64.1451, 25.5001], [54.2136, 44.7434], [57.9999, 21], [50.9996, 13.4998],
+      [43.9997, 18.4993], [48.9999, 26.5]
+    ];
+
+    const handEndCoords = [
+      [46.1097, 29.641], [47.0928, 41.6866], [42.7166, 57.4032], [21.3537, 68.0389],
+      [15.0115, 59.6641], [17.5684, 51.3716], [8.94813, 44.7995], [5.37501, 60.4506],
+      [20.1897, 83.4934], [57.1298, 80.4788], [79.498, 47.5706], [75.498, 36.3594],
+      [64.145, 47.5706], [71.0041, 27.6094], [63.4329, 14.0804], [55.7301, 18.751],
+      [60.2369, 24.4461], [54.2135, 44.7433], [49.7073, 19.2425], [39.6692, 20.0616],
+      [38.3497, 28.6574], [46.1097, 29.641]
+    ];
+
+    // ====================================================
+    // 2. FLAME VERTICES (7 POINTS MATCHING YOUR SVGS)
+    // ====================================================
+    // Outer Black Flame
+    const flameStartBlack = [
+      [35.0312, 65.4595], [35.0312, 69.027], [43.5614, 72], [46.5, 65.4595],
+      [42.563, 61], [38.626, 65.4595], [35.0312, 65.4595]
+    ];
+    const flameUpBlack = [
+      [20.0215, 50.5], [29.0215, 67], [42.0215, 72], [50.0117, 50.5],
+      [35.5215, 30], [29.0215, 50.5], [20.0215, 50.5]
+    ];
+    const flameLoopBlack = [
+      [25, 46.5], [29.0215, 67], [42.0215, 72], [50.0117, 50.5],
+      [42.0215, 35.5], [33, 50.5], [25, 46.5]
+    ];
+
+    // Inner White Flame Core
+    const flameStartWhite = [
+      [37.3145, 67.8375], [38.2474, 69.1824], [42.9002, 70.8104], [44.2036, 66.6483],
+      [42.9002, 63.8096], [39.9385, 67.8375], [37.3145, 67.8375]
+    ];
+    const flameUpWhite = [
+      [29.0137, 58.2262], [33.9228, 67.2619], [41.0137, 70], [44.0137, 58.2262],
+      [37.4682, 47], [33.9228, 58.2262], [29.0137, 58.2262]
+    ];
+    const flameLoopWhite = [
+      [29.5, 54], [33.9228, 67.2619], [41.0137, 70], [44.0137, 58.2262],
+      [41.0137, 48], [33.9228, 58.2262], [29.5, 54]
+    ];
+
+    // ====================================================
+    // 3. EYE PATHS (FROM YOUR SVGS)
+    // ====================================================
+    const eyeStartPath = "M 28.2509 23.5945 C 30.2069 26.9718 29.0548 31.2952 25.6776 33.2513 C 22.3004 35.2073 17.9769 34.0552 16.0209 30.678 C 14.0649 27.3008 15.217 22.9773 18.5942 21.0213 C 21.9714 19.0652 26.2949 20.2173 28.2509 23.5945 Z";
+    const eyeFinalPath = "M 28.2509 15.5936 C 30.2069 18.9708 29.0548 23.2942 25.6776 25.2503 C 22.3004 27.2063 17.9769 26.0542 16.0209 22.677 C 14.0649 19.2998 15.217 14.9763 18.5942 13.0203 C 21.9714 11.0643 26.2949 12.2163 28.2509 15.5936 Z";
+
+    function round(num) {
+      return Math.round(num * 100) / 100;
+    }
+
+    function interpolatePathD(coordsA, coordsB, t) {
+      t = Math.max(0, Math.min(1, t));
+      let d = `M ${round(coordsA[0][0] + (coordsB[0][0] - coordsA[0][0]) * t)} ${round(coordsA[0][1] + (coordsB[0][1] - coordsA[0][1]) * t)}`;
+      for (let i = 1; i < coordsA.length; i++) {
+        const x = round(coordsA[i][0] + (coordsB[i][0] - coordsA[i][0]) * t);
+        const y = round(coordsA[i][1] + (coordsB[i][1] - coordsA[i][1]) * t);
+        d += ` L ${x} ${y}`;
+      }
+      d += ' Z';
+      return d;
+    }
+
+    function coordsToPathD(coords) {
+      let d = `M ${coords[0][0]} ${coords[0][1]}`;
+      for (let i = 1; i < coords.length; i++) {
+        d += ` L ${coords[i][0]} ${coords[i][1]}`;
+      }
+      d += ' Z';
+      return d;
+    }
+
+    function buildHandPathD(t) {
+      return interpolatePathD(handStartCoords, handEndCoords, t);
+    }
+
+    // Initialize Ghost Paths
+    document.getElementById('ghostStart').setAttribute('d', buildHandPathD(0));
+    document.getElementById('ghostEnd').setAttribute('d', buildHandPathD(1));
+
+    document.getElementById('ghostFlameStart').setAttribute('d', coordsToPathD(flameStartBlack));
+    document.getElementById('ghostFlameUp').setAttribute('d', coordsToPathD(flameUpBlack));
+
+    // ====================================================
+    // TIMING DIRECTOR STATE
+    // ====================================================
+    const Director = {
+      isPlaying: true,
+      isLoop: false, // Default: Play Once with Continuous Burning Flame
+      isYoyo: false,
+      speed: 1.0,
+      showGhosts: true,
+      currentTime: 0,
+      flameTime: 0,  // Continuous procedural flame noise clock
+      playDirection: 1,
+
+      cycleDuration: 1.20,
+
+      // Track 1A: Hand Position Shift (dx: 23px, dy: 26px)
+      pos: {
+        delay: 0.10,
+        duration: 0.75,
+        ease: 'power3.out',
+        shiftX: 23,
+        shiftY: 26,
+        direction: 'displacedToRest'
+      },
+
+      // Track 1B: Finger Vertex Morph (path d interpolation)
+      morph: {
+        delay: 0.15,
+        duration: 0.40,
+        ease: 'sine.inOut'
+      },
+
+      // Track 2: Flame (Procedural Vertex Noise & Flare-Up)
+      flame: {
+        delay: 0.15,
+        flareDuration: 0.45,
+        flareEase: 'power2.out',
+        noisePower: 3.6,       // Amplitude in px
+        noiseSpeed: 0.4,       // Speed factor
+        turbulence: 100,       // 100% turbulence
+        heightStretch: 0       // 0%
+      },
+
+      // Track 3: Eye Motion Track (Starts High ➔ Ends Low/Rest)
+      eye: {
+        delay: 0.25,
+        duration: 0.45,
+        ease: 'power3.out',
+        shiftY: -7.0,
+        direction: 'finalToStart'
+      }
+    };
+
+    function updateEyeGhosts() {
+      if (Director.eye.direction === 'finalToStart') {
+        document.getElementById('ghostEyeStart').setAttribute('d', eyeFinalPath); // Start: High
+        document.getElementById('ghostEyeFinal').setAttribute('d', eyeStartPath); // End: Low
+      } else {
+        document.getElementById('ghostEyeStart').setAttribute('d', eyeStartPath); // Start: Low
+        document.getElementById('ghostEyeFinal').setAttribute('d', eyeFinalPath); // End: High
+      }
+    }
+    updateEyeGhosts();
+
+    // Easing mathematical functions
+    function evaluateEase(type, t) {
+      t = Math.max(0, Math.min(1, t));
+      if (type === 'linear') return t;
+      if (type === 'power2.out') {
+        return 1 - (1 - t) * (1 - t);
+      }
+      if (type === 'power3.out') {
+        return 1 - Math.pow(1 - t, 3);
+      }
+      if (type === 'power2.inOut') {
+        return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      }
+      if (type === 'back.out(1.7)') {
+        const c1 = 1.70158;
+        const c3 = c1 + 1;
+        return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+      }
+      if (type === 'back.out(1.4)') {
+        const c1 = 1.4;
+        const c3 = c1 + 1;
+        return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+      }
+      if (type === 'bounce.out') {
+        const n1 = 7.5625;
+        const d1 = 2.75;
+        if (t < 1 / d1) return n1 * t * t;
+        if (t < 2 / d1) return n1 * (t -= 1.5 / d1) * t + 0.75;
+        if (t < 2.5 / d1) return n1 * (t -= 2.25 / d1) * t + 0.9375;
+        return n1 * (t -= 2.625 / d1) * t + 0.984375;
+      }
+      if (type === 'elastic.out(1, 0.4)') {
+        const c4 = (2 * Math.PI) / 0.4;
+        return t === 0 ? 0 : t === 1 ? 1 : Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * c4) + 1;
+      }
+      if (type === 'sine.inOut') {
+        return -(Math.cos(Math.PI * t) - 1) / 2;
+      }
+      return t;
+    }
+
+    // ----------------------------------------------------
+    // PROCEDURAL VERTEX NOISE GENERATOR (CONTINUOUS FIRE)
+    // ----------------------------------------------------
+    function applyFlameNoise(coords, time, power = 3.6, speed = 0.4, turb = 1.00, isInner = false) {
+      const baseY = 72, maxH = 42;
+      const p = isInner ? power * 0.75 : power;
+      const sOff = isInner ? 0.35 : 0.0;
+      const res = coords.map((pt, i) => {
+        if (i === 6) return null;
+        const h = Math.max(0, baseY - pt[1]);
+        const hF = Math.pow(h / maxH, 0.85);
+        const nx = (Math.sin(time * speed * 2.5 + i * 1.73 + sOff) * (1 - turb) + Math.sin(time * speed * 5.3 + i * 2.89) * turb) * p * hF;
+        const ny = (Math.sin(time * speed * 3.1 + i * 2.41 + 5.2 + sOff) * (1 - turb) + Math.sin(time * speed * 6.2 + i * 4.15) * turb) * (p * 0.75) * hF;
+        return [round(pt[0] + nx), round(pt[1] + ny)];
+      });
+      res[6] = [res[0][0], res[0][1]];
+      return "M " + res.map(pt => pt[0] + " " + pt[1]).join(" L ") + " Z";
+    }
+
+    function interpolateCoordsArray(coordsA, coordsB, t) {
+      t = Math.max(0, Math.min(1, t));
+      return coordsA.map((pt, i) => {
+        const ptB = coordsB[i];
+        return [
+          pt[0] + (ptB[0] - pt[0]) * t,
+          pt[1] + (ptB[1] - pt[1]) * t
+        ];
+      });
+    }
+
+    function coordsToPathD(coords) {
+      let d = `M ${coords[0][0]} ${coords[0][1]}`;
+      for (let i = 1; i < coords.length; i++) {
+        d += ` L ${coords[i][0]} ${coords[i][1]}`;
+      }
+      d += ' Z';
+      return d;
+    }
+
+    // Render frame at current Director.currentTime
+    function renderDirectorFrame() {
+      // ----------------------------------------------------
+      // 1. POSITION TRACK CALCULATION
+      // ----------------------------------------------------
+      let rawPosT = (Director.currentTime - Director.pos.delay) / Director.pos.duration;
+      rawPosT = Math.max(0, Math.min(1, rawPosT));
+      const easedPosT = evaluateEase(Director.pos.ease, rawPosT);
+
+      let tx = 0, ty = 0;
+      if (Director.pos.direction === 'displacedToRest') {
+        tx = Director.pos.shiftX * (1 - easedPosT);
+        ty = Director.pos.shiftY * (1 - easedPosT);
+      } else {
+        tx = Director.pos.shiftX * easedPosT;
+        ty = Director.pos.shiftY * easedPosT;
+      }
+
+      const transformStr = `translate(${round(tx)}, ${round(ty)})`;
+      document.getElementById('groupHand').setAttribute('transform', transformStr);
+      document.getElementById('btnGroupHand').setAttribute('transform', transformStr);
+      document.getElementById('btnHoverGroupHand').setAttribute('transform', transformStr);
+
+      // ----------------------------------------------------
+      // 2. FINGER MORPH TRACK CALCULATION
+      // ----------------------------------------------------
+      let rawMorphT = (Director.currentTime - Director.morph.delay) / Director.morph.duration;
+      rawMorphT = Math.max(0, Math.min(1, rawMorphT));
+      const easedMorphT = evaluateEase(Director.morph.ease, rawMorphT);
+
+      const currentHandD = buildHandPathD(easedMorphT);
+      document.getElementById('pathHandLive').setAttribute('d', currentHandD);
+      document.getElementById('btnContextHand').setAttribute('d', currentHandD);
+      document.getElementById('btnContextHoverHand').setAttribute('d', currentHandD);
+
+      // ----------------------------------------------------
+      // 3. NOISY VERTEX FLAME TRACK (CONTINUOUS THROUGHOUT)
+      // ----------------------------------------------------
+      let baseFlameBlack, baseFlameWhite;
+      let flamePhaseText = '';
+
+      const flareStart = Director.flame.delay;
+      const flareEnd = flareStart + Director.flame.flareDuration;
+
+      if (Director.currentTime < flareStart) {
+        // Phase A: Ember before flare-up (shivering with noise from t=0)
+        baseFlameBlack = flameStartBlack;
+        baseFlameWhite = flameStartWhite;
+        flamePhaseText = '🔥 Ember Shiver (Noisy Start)';
+      } else if (Director.currentTime < flareEnd) {
+        // Phase B: Morphing during flare-up with continuous noise
+        let rawFlameT = (Director.currentTime - flareStart) / Director.flame.flareDuration;
+        const easedFlameT = evaluateEase(Director.flame.flareEase, rawFlameT);
+        baseFlameBlack = interpolateCoordsArray(flameStartBlack, flameUpBlack, easedFlameT);
+        baseFlameWhite = interpolateCoordsArray(flameStartWhite, flameUpWhite, easedFlameT);
+        flamePhaseText = `⚡ Flare-Up Eruption (${(easedFlameT * 100).toFixed(0)}%)`;
+      } else {
+        // Phase C: Flared up active flame with continuous noisy morphing
+        baseFlameBlack = flameUpBlack;
+        baseFlameWhite = flameUpWhite;
+        if (!Director.isLoop && Director.currentTime >= Director.cycleDuration) {
+          flamePhaseText = '🔥 Active Flame Burning (Hand Resting)';
+        } else {
+          flamePhaseText = '✨ Burning Flame Noise (Continuous)';
+        }
+      }
+
+      // Procedural vertex displacement applied to base shapes (uses continuous flameTime)
+      const curFlameBlackD = applyFlameNoise(
+        baseFlameBlack,
+        Director.flameTime,
+        Director.flame.noisePower,
+        Director.flame.noiseSpeed,
+        Director.flame.turbulence / 100,
+        false
+      );
+
+      const curFlameWhiteD = applyFlameNoise(
+        baseFlameWhite,
+        Director.flameTime,
+        Director.flame.noisePower,
+        Director.flame.noiseSpeed,
+        Director.flame.turbulence / 100,
+        true
+      );
+
+      // Apply to primary stage
+      document.getElementById('pathFlameBlack').setAttribute('d', curFlameBlackD);
+      document.getElementById('pathFlameWhite').setAttribute('d', curFlameWhiteD);
+
+      // Apply to button previews
+      document.getElementById('btnFlameBlack').setAttribute('d', curFlameBlackD);
+      document.getElementById('btnFlameWhite').setAttribute('d', curFlameWhiteD);
+      document.getElementById('btnHoverFlameBlack').setAttribute('d', curFlameBlackD);
+      document.getElementById('btnHoverFlameWhite').setAttribute('d', curFlameWhiteD);
+
+      // ----------------------------------------------------
+      // 4. EYE TRACK CALCULATION (UPWARD GLANCE / EMERGENCE)
+      // ----------------------------------------------------
+      let rawEyeT = (Director.currentTime - Director.eye.delay) / Director.eye.duration;
+      rawEyeT = Math.max(0, Math.min(1, rawEyeT));
+      const easedEyeT = evaluateEase(Director.eye.ease, rawEyeT);
+
+      let eyeTy = 0;
+      if (Director.eye.direction === 'startToFinal') {
+        eyeTy = Director.eye.shiftY * easedEyeT;
+      } else {
+        eyeTy = Director.eye.shiftY * (1 - easedEyeT);
+      }
+
+      const eyeTransformStr = `translate(0, ${round(eyeTy)})`;
+      document.getElementById('groupEye').setAttribute('transform', eyeTransformStr);
+      document.getElementById('btnGroupEye').setAttribute('transform', eyeTransformStr);
+      document.getElementById('btnHoverGroupEye').setAttribute('transform', eyeTransformStr);
+
+      // Update status badges & timecode
+      document.getElementById('lblActiveFlamePhase').textContent = `Phase: ${flamePhaseText}`;
+      if (!Director.isLoop && Director.currentTime >= Director.cycleDuration) {
+        document.getElementById('timeDisplay').textContent = `${Director.cycleDuration.toFixed(2)}s / ${Director.cycleDuration.toFixed(2)}s • 🔥 Resting Pose (Flame Active)`;
+      } else {
+        document.getElementById('timeDisplay').textContent = `${Director.currentTime.toFixed(2)}s / ${Director.cycleDuration.toFixed(2)}s`;
+      }
+    }
+
+    // Main Animation Loop
+    let lastTime = 0;
+    function animLoop(timestamp) {
+      if (!lastTime) lastTime = timestamp;
+      const dt = (timestamp - lastTime) / 1000;
+      lastTime = timestamp;
+
+      if (Director.isPlaying) {
+        // Continuous flame noise clock (never freezes, providing seamless 60fps organic flicker)
+        Director.flameTime += dt * Director.speed;
+
+        // Intro sequence timeline
+        Director.currentTime += dt * Director.speed * Director.playDirection;
+
+        if (Director.isLoop) {
+          // Loop Intro Mode: Entrance sequence repeats periodically
+          if (Director.currentTime >= Director.cycleDuration) {
+            if (Director.isYoyo) {
+              Director.currentTime = Director.cycleDuration;
+              Director.playDirection = -1;
+            } else {
+              Director.currentTime = 0;
+            }
+          } else if (Director.currentTime <= 0 && Director.playDirection === -1) {
+            Director.currentTime = 0;
+            Director.playDirection = 1;
+          }
+        } else {
+          // Play Once Mode: Intro reaches end state, hand and fingers hold still at rest,
+          // while the flame continues to dance endlessly!
+          if (Director.currentTime >= Director.cycleDuration) {
+            Director.currentTime = Director.cycleDuration;
+            // Stay in animLoop so flameTime continues advancing!
+          } else if (Director.currentTime <= 0 && Director.playDirection === -1) {
+            Director.currentTime = 0;
+            Director.playDirection = 1;
+          }
+        }
+
+        const sliderVal = Math.min(1000, (Director.currentTime / Director.cycleDuration) * 1000);
+        document.getElementById('mainScrubber').value = sliderVal;
+        renderDirectorFrame();
+      }
+
+      requestAnimationFrame(animLoop);
+    }
+    requestAnimationFrame(animLoop);
+
+    // ====================================================
+    // UI BINDINGS & TIMELINE CONTROLS
+    // ====================================================
+    const scrubber = document.getElementById('mainScrubber');
+    scrubber.oninput = (e) => {
+      const val = parseFloat(e.target.value);
+      Director.currentTime = (val / 1000) * Director.cycleDuration;
+      renderDirectorFrame();
+    };
+
+    function replayIntro() {
+      Director.currentTime = 0;
+      Director.playDirection = 1;
+      Director.isPlaying = true;
+      document.getElementById('btnPlayPause').innerHTML = '❚❚ Pause';
+      document.getElementById('mainScrubber').value = 0;
+      renderDirectorFrame();
+    }
+
+    document.getElementById('btnResetHand').onclick = replayIntro;
+    const btnReplay = document.getElementById('btnReplayIntro');
+    if (btnReplay) btnReplay.onclick = replayIntro;
+
+    document.getElementById('btnPlayPause').onclick = () => {
+      Director.isPlaying = !Director.isPlaying;
+      document.getElementById('btnPlayPause').innerHTML = Director.isPlaying ? '❚❚ Pause' : '▶ Play';
+    };
+
+    document.getElementById('btnStepBack').onclick = () => {
+      Director.isPlaying = false;
+      document.getElementById('btnPlayPause').innerHTML = '▶ Play';
+      Director.currentTime = Math.max(0, Director.currentTime - 1/60);
+      document.getElementById('mainScrubber').value = (Director.currentTime / Director.cycleDuration) * 1000;
+      renderDirectorFrame();
+    };
+
+    document.getElementById('btnStepFwd').onclick = () => {
+      Director.isPlaying = false;
+      document.getElementById('btnPlayPause').innerHTML = '▶ Play';
+      Director.currentTime = Math.min(Director.cycleDuration, Director.currentTime + 1/60);
+      document.getElementById('mainScrubber').value = (Director.currentTime / Director.cycleDuration) * 1000;
+      renderDirectorFrame();
+    };
+
+    document.getElementById('btnLoop').onclick = (e) => {
+      Director.isLoop = !Director.isLoop;
+      e.target.className = Director.isLoop ? 'btn-active' : '';
+      e.target.textContent = `🔁 Loop Intro: ${Director.isLoop ? 'ON' : 'OFF'}`;
+      if (Director.isLoop && Director.currentTime >= Director.cycleDuration) {
+        Director.currentTime = 0;
+      }
+    };
+
+    document.getElementById('btnYoyo').onclick = (e) => {
+      Director.isYoyo = !Director.isYoyo;
+      e.target.className = Director.isYoyo ? 'btn-active' : '';
+      e.target.textContent = `⇄ Yoyo: ${Director.isYoyo ? 'ON' : 'OFF'}`;
+    };
+
+    document.getElementById('selSpeed').onchange = (e) => {
+      Director.speed = parseFloat(e.target.value);
+    };
+
+    document.getElementById('btnToggleSlowMo').onclick = (e) => {
+      if (Director.speed === 0.5) {
+        Director.speed = 1.0;
+        e.target.className = '';
+        e.target.textContent = '🐢 0.5x Slow-Mo';
+        document.getElementById('selSpeed').value = '1';
+      } else {
+        Director.speed = 0.5;
+        e.target.className = 'btn-active';
+        e.target.textContent = '⚡ 1.0x Normal';
+        document.getElementById('selSpeed').value = '0.5';
+      }
+    };
+
+    document.getElementById('btnToggleGhosts').onclick = (e) => {
+      Director.showGhosts = !Director.showGhosts;
+      e.target.className = Director.showGhosts ? 'btn-active' : '';
+      e.target.textContent = `👻 Ghosts: ${Director.showGhosts ? 'ON' : 'OFF'}`;
+      const disp = Director.showGhosts ? 'block' : 'none';
+      document.getElementById('ghostDisplacedGroup').style.display = disp;
+      document.getElementById('ghostRestingGroup').style.display = disp;
+      document.getElementById('ghostFlameStart').style.display = disp;
+      document.getElementById('ghostFlameUp').style.display = disp;
+      document.getElementById('ghostEyeStart').style.display = disp;
+      document.getElementById('ghostEyeFinal').style.display = disp;
+    };
+
+    // Synchronize Timeline Scrubber Channel Bars
+    function syncChannelBars() {
+      const dur = Director.cycleDuration;
+
+      // Position Track Bar
+      const posLeft = (Director.pos.delay / dur) * 100;
+      const posW = (Director.pos.duration / dur) * 100;
+      const barP = document.getElementById('barPos');
+      barP.style.marginLeft = `${posLeft}%`;
+      barP.style.width = `${Math.min(100 - posLeft, posW)}%`;
+
+      // Morph Track Bar
+      const morphLeft = (Director.morph.delay / dur) * 100;
+      const morphW = (Director.morph.duration / dur) * 100;
+      const barM = document.getElementById('barMorph');
+      barM.style.marginLeft = `${morphLeft}%`;
+      barM.style.width = `${Math.min(100 - morphLeft, morphW)}%`;
+
+      // Flame Flare-Up Bar
+      const flameLeft = (Director.flame.delay / dur) * 100;
+      const flameW = (Director.flame.flareDuration / dur) * 100;
+      const barF = document.getElementById('barFlame');
+      barF.style.marginLeft = `${flameLeft}%`;
+      barF.style.width = `${Math.min(100 - flameLeft, flameW)}%`;
+
+      // Flame Active Loop Bar (fills from flare end to end of cycle)
+      const flameLoopLeft = flameLeft + flameW;
+      const barFLoop = document.getElementById('barFlameLoop');
+      barFLoop.style.marginLeft = `${flameLoopLeft}%`;
+      barFLoop.style.width = `${Math.max(0, 100 - flameLoopLeft)}%`;
+
+      // Eye Bar
+      const eyeLeft = (Director.eye.delay / dur) * 100;
+      const eyeW = (Director.eye.duration / dur) * 100;
+      const barE = document.getElementById('barEye');
+      barE.style.marginLeft = `${eyeLeft}%`;
+      barE.style.width = `${Math.min(100 - eyeLeft, eyeW)}%`;
+    }
+
+    // Position Controls Bindings
+    document.getElementById('rngPosDelay').oninput = (e) => {
+      Director.pos.delay = parseFloat(e.target.value);
+      document.getElementById('lblPosDelay').textContent = `${Director.pos.delay.toFixed(2)}s`;
+      syncChannelBars();
+      renderDirectorFrame();
+    };
+
+    document.getElementById('rngPosDuration').oninput = (e) => {
+      Director.pos.duration = parseFloat(e.target.value);
+      document.getElementById('lblPosDuration').textContent = `${Director.pos.duration.toFixed(2)}s`;
+      syncChannelBars();
+      renderDirectorFrame();
+    };
+
+    document.getElementById('selPosEase').onchange = (e) => {
+      Director.pos.ease = e.target.value;
+      renderDirectorFrame();
+    };
+
+    document.getElementById('rngShiftX').oninput = (e) => {
+      Director.pos.shiftX = parseFloat(e.target.value);
+      document.getElementById('lblShiftX').textContent = `+${Director.pos.shiftX}px`;
+      document.getElementById('ghostDisplacedGroup').setAttribute('transform', `translate(${Director.pos.shiftX}, ${Director.pos.shiftY})`);
+      renderDirectorFrame();
+    };
+
+    document.getElementById('rngShiftY').oninput = (e) => {
+      Director.pos.shiftY = parseFloat(e.target.value);
+      document.getElementById('lblShiftY').textContent = `+${Director.pos.shiftY}px`;
+      document.getElementById('ghostDisplacedGroup').setAttribute('transform', `translate(${Director.pos.shiftX}, ${Director.pos.shiftY})`);
+      renderDirectorFrame();
+    };
+
+    document.getElementById('selPosDirection').onchange = (e) => {
+      Director.pos.direction = e.target.value;
+      renderDirectorFrame();
+    };
+
+    // Morph Controls Bindings
+    document.getElementById('rngMorphDelay').oninput = (e) => {
+      Director.morph.delay = parseFloat(e.target.value);
+      document.getElementById('lblMorphDelay').textContent = `+${Director.morph.delay.toFixed(2)}s`;
+      syncChannelBars();
+      renderDirectorFrame();
+    };
+
+    document.getElementById('rngMorphDuration').oninput = (e) => {
+      Director.morph.duration = parseFloat(e.target.value);
+      document.getElementById('lblMorphDuration').textContent = `${Director.morph.duration.toFixed(2)}s`;
+      syncChannelBars();
+      renderDirectorFrame();
+    };
+
+    document.getElementById('selMorphEase').onchange = (e) => {
+      Director.morph.ease = e.target.value;
+      renderDirectorFrame();
+    };
+
+    // Flame Controls Bindings
+    document.getElementById('rngFlameDelay').oninput = (e) => {
+      Director.flame.delay = parseFloat(e.target.value);
+      document.getElementById('lblFlameDelay').textContent = `+${Director.flame.delay.toFixed(2)}s`;
+      syncChannelBars();
+      renderDirectorFrame();
+    };
+
+    document.getElementById('rngFlameDuration').oninput = (e) => {
+      Director.flame.flareDuration = parseFloat(e.target.value);
+      document.getElementById('lblFlameDuration').textContent = `${Director.flame.flareDuration.toFixed(2)}s`;
+      syncChannelBars();
+      renderDirectorFrame();
+    };
+
+    document.getElementById('selFlameEase').onchange = (e) => {
+      Director.flame.flareEase = e.target.value;
+      renderDirectorFrame();
+    };
+
+    document.getElementById('rngNoisePower').oninput = (e) => {
+      Director.flame.noisePower = parseFloat(e.target.value);
+      document.getElementById('lblNoisePower').textContent = `${Director.flame.noisePower.toFixed(1)}px`;
+      renderDirectorFrame();
+    };
+
+    document.getElementById('rngNoiseSpeed').oninput = (e) => {
+      Director.flame.noiseSpeed = parseFloat(e.target.value);
+      document.getElementById('lblNoiseSpeed').textContent = `${Director.flame.noiseSpeed.toFixed(1)}x`;
+      renderDirectorFrame();
+    };
+
+    document.getElementById('rngNoiseTurbulence').oninput = (e) => {
+      Director.flame.turbulence = parseFloat(e.target.value);
+      document.getElementById('lblNoiseTurbulence').textContent = `${Director.flame.turbulence}%`;
+      renderDirectorFrame();
+    };
+
+    document.getElementById('rngNoiseStretch').oninput = (e) => {
+      Director.flame.heightStretch = parseFloat(e.target.value);
+      document.getElementById('lblNoiseStretch').textContent = `${Director.flame.heightStretch}%`;
+      renderDirectorFrame();
+    };
+
+    // Eye Bindings
+    document.getElementById('rngEyeDelay').oninput = (e) => {
+      Director.eye.delay = parseFloat(e.target.value);
+      document.getElementById('lblEyeDelay').textContent = `+${Director.eye.delay.toFixed(2)}s`;
+      syncChannelBars();
+      renderDirectorFrame();
+    };
+
+    document.getElementById('rngEyeDuration').oninput = (e) => {
+      Director.eye.duration = parseFloat(e.target.value);
+      document.getElementById('lblEyeDuration').textContent = `${Director.eye.duration.toFixed(2)}s`;
+      syncChannelBars();
+      renderDirectorFrame();
+    };
+
+    document.getElementById('selEyeEase').onchange = (e) => {
+      Director.eye.ease = e.target.value;
+      renderDirectorFrame();
+    };
+
+    document.getElementById('rngEyeShiftY').oninput = (e) => {
+      Director.eye.shiftY = parseFloat(e.target.value);
+      document.getElementById('lblEyeShiftY').textContent = `${Director.eye.shiftY}px`;
+      renderDirectorFrame();
+    };
+
+    document.getElementById('selEyeDirection').onchange = (e) => {
+      Director.eye.direction = e.target.value;
+      updateEyeGhosts();
+      renderDirectorFrame();
+    };
+
+    document.getElementById('rngCycleDuration').oninput = (e) => {
+      Director.cycleDuration = parseFloat(e.target.value);
+      document.getElementById('lblCycleDuration').textContent = `${Director.cycleDuration.toFixed(2)}s`;
+      syncChannelBars();
+      renderDirectorFrame();
+    };
+
+    // Code Export
+    const modal = document.getElementById('exportModal');
+    document.getElementById('btnExportCode').onclick = () => {
+      modal.classList.add('active');
+      const code = `
+// ===================================================================
+// LOVE ICON MULTI-TRACK CONTROLLER (Hand + Flame + Eye Glance)
+// Dialed in via Love Animation Director
+// ===================================================================
+
+// --- HAND PATHS ---
+const handStartPath = "${buildHandPathD(0)}";
+const handEndPath = "${buildHandPathD(1)}";
+
+// --- EYE PATHS ---
+const eyeStartPath = "${eyeStartPath}";
+const eyeFinalPath = "${eyeFinalPath}";
+
+// --- FLAME BASE PATHS ---
+const flameStartBlack = "${coordsToPathD(flameStartBlack)}";
+const flameStartWhite = "${coordsToPathD(flameStartWhite)}";
+const flameUpBlack = "${coordsToPathD(flameUpBlack)}";
+const flameUpWhite = "${coordsToPathD(flameUpWhite)}";
+
+// Procedural Vertex Noise Function (Silky 60fps at <0.1% CPU)
+function applyFlameNoise(coords, time, power = ${Director.flame.noisePower}, speed = ${Director.flame.noiseSpeed}, turb = ${(Director.flame.turbulence / 100).toFixed(2)}, isInner = false) {
+  const baseY = 72, maxH = 42;
+  const p = isInner ? power * 0.75 : power;
+  const sOff = isInner ? 0.35 : 0.0;
+  const res = coords.map((pt, i) => {
+    if (i === 6) return null;
+    const h = Math.max(0, baseY - pt[1]);
+    const hF = Math.pow(h / maxH, 0.85);
+    const nx = (Math.sin(time * speed * 2.5 + i * 1.73 + sOff) * (1 - turb) + Math.sin(time * speed * 5.3 + i * 2.89) * turb) * p * hF;
+    const ny = (Math.sin(time * speed * 3.1 + i * 2.41 + 5.2 + sOff) * (1 - turb) + Math.sin(time * speed * 6.2 + i * 4.15) * turb) * (p * 0.75) * hF;
+    return [Math.round((pt[0] + nx) * 100) / 100, Math.round((pt[1] + ny) * 100) / 100];
+  });
+  res[6] = [res[0][0], res[0][1]];
+  return "M " + res.map(pt => pt[0] + " " + pt[1]).join(" L ") + " Z";
+}
+
+function playLoveAnimation(svgContainer) {
+  const handGroup = svgContainer.querySelector('#groupHand');
+  const handPath = svgContainer.querySelector('#pathHandLive');
+  const eyeGroup = svgContainer.querySelector('#groupEye');
+  const flameBlack = svgContainer.querySelector('#pathFlameBlack');
+  const flameWhite = svgContainer.querySelector('#pathFlameWhite');
+
+  // Master Intro Timeline (Plays once: Hand enters, fingers curl, eye glances up, rests)
+  const introTl = gsap.timeline();
+
+  // 1A. HAND POSITION TRACK
+  gsap.set(handGroup, { x: ${Director.pos.shiftX}, y: ${Director.pos.shiftY} });
+  introTl.to(handGroup, {
+    x: 0,
+    y: 0,
+    duration: ${Director.pos.duration},
+    ease: "${Director.pos.ease}"
+  }, ${Director.pos.delay});
+
+  // 1B. FINGER MORPH TRACK
+  gsap.set(handPath, { attr: { d: handStartPath } });
+  introTl.to(handPath, {
+    attr: { d: handEndPath },
+    duration: ${Director.morph.duration},
+    ease: "${Director.morph.ease}"
+  }, ${Director.morph.delay});
+
+  // 2. EYE TRACK: ${Director.eye.direction === 'finalToStart' ? 'Starts High (' + Director.eye.shiftY + 'px) ➔ Glides Down to Rest (0px)' : 'Starts Low (0px) ➔ Glides Up (' + Director.eye.shiftY + 'px)'}
+  gsap.set(eyeGroup, { y: ${Director.eye.direction === 'finalToStart' ? Director.eye.shiftY : 0} });
+  introTl.to(eyeGroup, {
+    y: ${Director.eye.direction === 'finalToStart' ? 0 : Director.eye.shiftY},
+    duration: ${Director.eye.duration},
+    ease: "${Director.eye.ease}"
+  }, ${Director.eye.delay});
+
+  // 3. PROCEDURAL FLAME NOISE (Runs continuously via GSAP Ticker)
+  // When introTl finishes, the hand & eye hold rest pose while the flame keeps burning forever!
+  const coordsStartBlack = ${JSON.stringify(flameStartBlack)};
+  const coordsStartWhite = ${JSON.stringify(flameStartWhite)};
+  const coordsUpBlack = ${JSON.stringify(flameUpBlack)};
+  const coordsUpWhite = ${JSON.stringify(flameUpWhite)};
+
+  const flareStart = ${Director.flame.delay};
+  const flareDur = ${Director.flame.flareDuration};
+
+  gsap.ticker.add((time) => {
+    const elapsed = introTl.time();
+    let baseBlack, baseWhite;
+    if (elapsed < flareStart) {
+      baseBlack = coordsStartBlack;
+      baseWhite = coordsStartWhite;
+    } else if (elapsed < flareStart + flareDur) {
+      const t = (elapsed - flareStart) / flareDur;
+      baseBlack = coordsStartBlack.map((pt, i) => [pt[0] + (coordsUpBlack[i][0] - pt[0]) * t, pt[1] + (coordsUpBlack[i][1] - pt[1]) * t]);
+      baseWhite = coordsStartWhite.map((pt, i) => [pt[0] + (coordsUpWhite[i][0] - pt[0]) * t, pt[1] + (coordsUpWhite[i][1] - pt[1]) * t]);
+    } else {
+      baseBlack = coordsUpBlack;
+      baseWhite = coordsUpWhite;
+    }
+
+    flameBlack.setAttribute('d', applyFlameNoise(baseBlack, time, ${Director.flame.noisePower}, ${Director.flame.noiseSpeed}, ${(Director.flame.turbulence / 100).toFixed(2)}, false));
+    flameWhite.setAttribute('d', applyFlameNoise(baseWhite, time, ${Director.flame.noisePower}, ${Director.flame.noiseSpeed}, ${(Director.flame.turbulence / 100).toFixed(2)}, true));
+  });
+
+  return introTl;
+}
+      `.trim();
+      document.getElementById('codeBlock').textContent = code;
+    };
+
+    document.getElementById('btnCloseModal').onclick = () => modal.classList.remove('active');
+    document.getElementById('btnCopyCode').onclick = () => {
+      navigator.clipboard.writeText(document.getElementById('codeBlock').textContent).then(() => {
+        const btn = document.getElementById('btnCopyCode');
+        const orig = btn.textContent;
+        btn.textContent = '✓ Copied to Clipboard!';
+        setTimeout(() => { btn.textContent = orig; }, 1500);
+      });
+    };
+
+    // Initial sync and render
+    syncChannelBars();
+    renderDirectorFrame();
+  </script>
+</body>
+</html>

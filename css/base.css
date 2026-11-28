@@ -5,8 +5,8 @@
 @font-face {
   font-family: 'Departure Mono';
   src: url('../fonts/DepartureMono-Regular.woff2') format('woff2'),
-       url('../fonts/DepartureMono-Regular.woff') format('woff'),
-       url('../DepartureMono-1.500/DepartureMono-Regular.woff2') format('woff2');
+    url('../fonts/DepartureMono-Regular.woff') format('woff'),
+    url('../DepartureMono-1.500/DepartureMono-Regular.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -19,21 +19,33 @@
 }
 
 :root {
-  --grid-padding-top: 180px;
+  --grid-padding-top: 0px;
   --grid-padding-bottom: 64px;
   --grid-padding-x: 16px;
   --grid-gap: 32px;
+
+  /* Hero Section: Big Black Rectangle Controls */
+  --hero-height: 225px;
+  /* Desktop height */
+  --hero-height-mobile: 150px;
+  /* Mobile / single-column height (tweak this!) */
+  --hero-bg: #000000;
+  --hero-radius: 4px;
+  --hero-gap-bottom: 72px;
 }
 
-html, body {
+html,
+body {
   overflow-x: hidden;
   max-width: 100vw;
+  background-color: #ffffff;
 }
 
 body {
   font-family: 'Departure Mono', monospace;
   background-color: #ffffff;
   min-height: 100vh;
+  touch-action: pan-y;
 }
 
 /* Main card container grid (Config-driven padding, centered on mobile & desktop) */
@@ -54,4 +66,443 @@ body {
     grid-template-columns: repeat(2, 300px);
     padding: var(--grid-padding-top, 180px) 2rem var(--grid-padding-bottom, 64px) 2rem;
   }
+}
+
+/* ====================================================
+   WIDESCREEN / BIG MONITOR ADAPTIVE EXPANSION
+   Smoothly stretches 2x2 grid into full 4-column panoramic row
+   Triggered dynamically after the typist banter!
+   ==================================================== */
+.grid {
+  transition: max-width 0.7s cubic-bezier(0.16, 1, 0.3, 1), gap 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.top-header-wrap {
+  transition: max-width 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.wrap {
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.is-widescreen .grid {
+  grid-template-columns: repeat(4, 300px);
+  max-width: 1420px;
+  gap: 36px;
+}
+
+body.is-widescreen .top-header-wrap {
+  max-width: 1360px;
+}
+
+/* ====================================================
+   HERO SECTION (BIG BLACK RECTANGLE)
+   Independent hero section: constant height, fluid responsive width
+   ==================================================== */
+.hero-section {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  /* Anchors rectangle to top edge */
+  width: 100%;
+  padding: 48px var(--grid-padding-x, 16px) 0;
+  margin: 0 auto;
+  margin-bottom: var(--hero-gap-bottom, 72px);
+}
+
+.hero-rect {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  overflow: visible;
+  width: 100%;
+  max-width: 300px;
+  /* Single column: matches card width */
+  height: var(--hero-height-mobile, 150px);
+  /* Mobile height */
+  background-color: var(--hero-bg, #282828ff);
+  border-radius: var(--hero-radius, 4px);
+  touch-action: pan-y;
+  /* Rescaling transitions turned off for instant responsive snapping */
+}
+
+.hero-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transform-origin: center center;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.hero-logo-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.hero-logo-svg {
+  display: block;
+  overflow: visible;
+  height: 96px;
+  width: auto;
+}
+
+.hero-text-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.hero-text {
+  font-family: 'Departure Mono', monospace;
+  font-size: 11px;
+  color: #ffffff;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* ====================================================
+   HERO BOTTOM EDGE DIAMONDS & INTERACTIVE PAGE TABS
+   1. The Diamond Flap (Behind Shape): expands & morphs
+   2. The Diamond (Above Shape): drops down & clips out at line
+   ==================================================== */
+.hero-diamonds-wrap {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  height: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+/* Horizontal clip line below hero edge */
+.hero-diamond-clip-line {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  height: 1px;
+  background-color: rgba(255, 255, 255, 0.35);
+  pointer-events: none;
+  z-index: 1;
+  transition: top 0.3s ease, opacity 0.3s ease;
+}
+
+/* Diamond tab slot anchor on the bottom edge */
+.hero-diamond {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translate(-50%, 50%);
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  transform-origin: center center;
+  z-index: 3;
+  will-change: transform;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* 1. THE DIAMOND FLAP (Behind Shape: morphs & expands) */
+.hero-diamond-flap {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 16px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 2;
+  transform-origin: center center;
+  opacity: 1;
+  /* Pure physical geometry & motion - NO fading */
+}
+
+.hero-diamond-morph-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.hero-diamond-morph-path {
+  fill: #ffffff;
+}
+
+/* 2. THE DIAMOND (Above Shape: drops down & clips out at line) */
+.hero-diamond-clipper {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 4;
+  /* Default: unclipped when inactive / resting over the edge */
+  clip-path: none;
+}
+
+.hero-diamond-normal {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  margin-left: -8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transform-origin: center center;
+}
+
+.hero-diamond-normal-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.hero-diamond-outer {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 4.5px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.hero-diamond-inner {
+  fill: #ffffff;
+  stroke: #000000;
+  stroke-width: 1.5px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* 3. BUTTON LABEL (Departure Mono below buttons in inactive state) */
+.hero-diamond-label-clipper {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 60px;
+  height: 60px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 1; /* Sits behind flap (z-index: 2) and diamond (z-index: 4) */
+  overflow: hidden; /* Clips anything that moves above the bottom edge (y < 0), giving physical occlusion behind the hero rectangle */
+}
+
+.hero-diamond-label {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: inline-block;
+  font-family: 'Departure Mono', monospace;
+  font-size: 10px;
+  color: #000000;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  opacity: 1; /* PURE PHYSICAL GEOMETRY - ZERO OPACITY FADING */
+  transform: translate(-50%, 26px);
+  will-change: transform;
+}
+
+.hero-diamond-content-clipper {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.hero-diamond-content {
+  display: inline-block;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 16px;
+  color: #000000;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  opacity: 1; /* Pure downward slide-in reveal — zero opacity fading */
+  will-change: transform;
+}
+
+/* ====================================================
+   LIQUID BRIDGE WAVE SELECTOR (Inside bottom of Hero)
+   Completely separate from the 3 diamond buttons/flaps
+   ==================================================== */
+.hero-wave-wrap {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 64px;
+  border-radius: 0 0 var(--hero-radius, 4px) var(--hero-radius, 4px);
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 3; /* Above hero-group background, below hero-diamonds-wrap (z-index: 10) */
+  will-change: transform;
+  transform: translateZ(0);
+}
+
+.hero-wave-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* ====================================================
+   MOBILE OFF-SCREEN TOP-EDGE DOCK
+   Peeks from top of screen ONLY during drag when hero
+   is scrolled out of view on mobile.
+   ==================================================== */
+.hero-mobile-top-dock {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 110px;
+  pointer-events: none;
+  z-index: 900;
+  overflow: hidden;
+  display: none;
+}
+
+.hero-top-wave-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 64px;
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.hero-top-wave-outer,
+.hero-top-wave-path {
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.hero-top-diamonds-wrap {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 300px;
+  height: 0;
+  pointer-events: none;
+}
+
+.hero-top-diamond {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translate(-50%, -50%) translateY(-56px);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.hero-top-diamond-normal {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.hero-top-labels-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 110px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.hero-top-diamond-label {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, 20px);
+  font-family: 'Departure Mono', monospace;
+  font-size: 10px;
+  color: #000000;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 1;
+  will-change: transform;
+}
+
+@media (min-width: 768px) {
+  .hero-section {
+    padding: 48px 2rem 0;
+  }
+
+  .hero-rect {
+    max-width: calc(300px * 2 + var(--grid-gap, 32px));
+    /* 2 columns: matches 2 cards + gap (632px) */
+    height: var(--hero-height, 200px);
+    /* Desktop height */
+  }
+}
+
+/* Widescreen: Panoramic expansion */
+body.is-widescreen .hero-rect {
+  max-width: calc(300px * 4 + 36px * 3);
 }

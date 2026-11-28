@@ -10,9 +10,24 @@
 (function() {
   const CardTransitions = {
     // Smoothly update the text revealed behind the card with a micro-pop animation
-    setBehindText(behindTextEl, textState, targetText) {
-      if (!behindTextEl || textState.current === targetText) return;
+    setBehindText(behindTextEl, textState, targetText, targetFont, targetSize, targetSpacing) {
+      if (!behindTextEl) return;
+      const font = targetFont || '';
+      const size = targetSize || '';
+      const spacing = targetSpacing || '';
+
+      // Pure JS state check: avoids DOM font string normalization mismatches that caused drag re-triggering
+      if (textState.current === targetText && 
+          textState.currentFont === font && 
+          textState.currentSize === size &&
+          textState.currentSpacing === spacing) {
+        return;
+      }
+
       textState.current = targetText;
+      textState.currentFont = font;
+      textState.currentSize = size;
+      textState.currentSpacing = spacing;
 
       gsap.killTweensOf(behindTextEl);
       gsap.to(behindTextEl, {
@@ -22,6 +37,9 @@
         ease: "power2.in",
         onComplete: () => {
           behindTextEl.textContent = targetText;
+          if (font) behindTextEl.style.fontFamily = font;
+          if (size) behindTextEl.style.fontSize = size;
+          if (spacing) behindTextEl.style.letterSpacing = spacing;
           gsap.to(behindTextEl, {
             opacity: 1,
             scale: 1,
@@ -53,13 +71,13 @@
 
       if (finalSelectedButton === sqA) {
         targetPage = routes.sqA || 'summary.html';
-        finalTargetText = buttonLabels.sqA || 'Summary';
+        finalTargetText = buttonLabels.sqA || 'Magic';
       } else if (finalSelectedButton === sqB) {
         targetPage = routes.sqB || 'project1.html';
         finalTargetText = defaultBehindText || buttonLabels.sqB || 'Project 1';
       } else if (finalSelectedButton === sqC) {
         targetPage = routes.sqC || 'media.html';
-        finalTargetText = buttonLabels.sqC || 'Media';
+        finalTargetText = buttonLabels.sqC || 'Love';
       }
 
       // Freeze behind text permanently for the flyaway duration

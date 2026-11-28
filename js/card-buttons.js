@@ -22,6 +22,8 @@
     return isPointInTriangle(px, py, ax, ay, bx, by, cx, cy);
   };
 
+  const getLoveIcon = () => (typeof LoveIcon !== 'undefined' ? LoveIcon : null) || (typeof window !== 'undefined' ? window.LoveIcon : null);
+
   let summaryMaskCount = 0;
   let summaryGlobalCompleted = false;
 
@@ -134,7 +136,7 @@
     },
 
     // Setup button SVGs, Figma Eye, Summary Icon, and wobbly diamond paths
-    setup(card, eyeProps, summaryProps = { scale: 1, x: 0, y: 0, rotation: 0 }, sqProps, sqCorners, strokeProps, buttonTextProps) {
+    setup(card, eyeProps, summaryProps = { scale: 1, x: 0, y: 0, rotation: 0 }, sqProps, sqCorners, strokeProps, buttonTextProps, loveProps) {
       const sqA = card.querySelector('.sq-A');
       const sqB = card.querySelector('.sq-B');
       const sqC = card.querySelector('.sq-C');
@@ -307,7 +309,14 @@
         sq.appendChild(eyeNode);
       });
 
-      // 4. Inject Button Text Overlays (strictly attached to buttons, zero effect on button center)
+      // 4. Inject Love Icon into sqC
+      const loveCfg = loveProps || (typeof CardConfig !== 'undefined' ? CardConfig.loveProps : null) || (typeof window !== 'undefined' ? window.loveProps : null);
+      const loveIcon = getLoveIcon();
+      if (sqC && loveIcon) {
+        loveIcon.inject(sqC, loveCfg, dSqC);
+      }
+
+      // 5. Inject Button Text Overlays (strictly attached to buttons, zero effect on button center)
       const textProps = buttonTextProps || (typeof CardConfig !== 'undefined' ? CardConfig.buttonTextProps : null) || {};
       const globalFont = textProps.font || "'Departure Mono', monospace";
       let globalSize = textProps.size || textProps.fontSize || '2.8px';
@@ -372,18 +381,27 @@
         const posY = typeof btnCfg.y === 'number' ? btnCfg.y : 13;
         const rot = typeof btnCfg.rotation === 'number' ? btnCfg.rotation : (key === 'sqA' ? 190 : key === 'sqB' ? 155 : 145);
         let rawText = btnCfg.text || defaultText;
-        if (globalTransform === 'uppercase') rawText = rawText.toUpperCase();
-        else if (globalTransform === 'lowercase') rawText = rawText.toLowerCase();
+        const btnTransform = btnCfg.transform || globalTransform;
+        if (btnTransform === 'uppercase') rawText = rawText.toUpperCase();
+        else if (btnTransform === 'lowercase') rawText = rawText.toLowerCase();
 
         textGroup.setAttribute('transform', `translate(${posX}, ${posY}) rotate(${rot})`);
 
+        const font = btnCfg.font || btnCfg.fontFamily || globalFont;
+        let size = btnCfg.size || btnCfg.fontSize || globalSize;
+        if (typeof size === 'number') size = size + 'px';
+        const weight = btnCfg.weight || btnCfg.fontWeight || globalWeight;
+        let spacing = btnCfg.spacing || btnCfg.letterSpacing || globalSpacing;
+        if (typeof spacing === 'number') spacing = spacing + 'em';
+        const color = btnCfg.color || globalColor;
+
         if (textEl) {
           textEl.textContent = rawText;
-          textEl.style.fontFamily = globalFont;
-          textEl.style.fontSize = globalSize;
-          textEl.style.fontWeight = String(globalWeight);
-          textEl.style.letterSpacing = globalSpacing;
-          textEl.style.fill = globalColor;
+          textEl.style.fontFamily = font;
+          textEl.style.fontSize = size;
+          textEl.style.fontWeight = String(weight);
+          textEl.style.letterSpacing = spacing;
+          textEl.style.fill = color;
         }
 
         // Measure text or calculate box dimensions
@@ -402,12 +420,15 @@
             }
           } catch (e) {}
 
-          const numSize = parseFloat(globalSize) || 2.8;
+          const numSize = parseFloat(size) || 2.8;
           if (!textW) textW = rawText.length * numSize * 0.85;
           if (!textH) textH = numSize * 1.4;
 
-          bw = typeof bw === 'number' ? bw : Math.round((textW + padX * 2) * 10) / 10;
-          bh = typeof bh === 'number' ? bh : Math.round((textH + padY * 2) * 10) / 10;
+          const btnPadX = typeof btnCfg.paddingX === 'number' ? btnCfg.paddingX : padX;
+          const btnPadY = typeof btnCfg.paddingY === 'number' ? btnCfg.paddingY : padY;
+
+          bw = typeof bw === 'number' ? bw : Math.round((textW + btnPadX * 2) * 10) / 10;
+          bh = typeof bh === 'number' ? bh : Math.round((textH + btnPadY * 2) * 10) / 10;
         }
 
         boxRect.setAttribute('x', String(-bw / 2));
@@ -439,7 +460,7 @@
     },
 
     // Evaluate proximity against the green peel triangle
-    evaluateProximity({ buttons, state, mouse, offsets, buttonLabels, defaultBehindText, setTextFn, proximityProps, summaryProps, buttonTextProps, eyeProps }) {
+    evaluateProximity({ buttons, state, mouse, offsets, buttonLabels, defaultBehindText, setTextFn, proximityProps, summaryProps, buttonTextProps, eyeProps, loveProps }) {
       const { sqA, sqB, sqC } = buttons;
       const svgTipX = state.innerP2x;
       const svgTipY = state.innerP2y;
@@ -529,15 +550,46 @@
         lockedButton = candidates[0].sq;
       }
 
-      // Update revealed text
+      // Extract per-button font & size overrides
+      const btnCfgA = textProps.buttons && textProps.buttons.sqA;
+      const btnCfgB = textProps.buttons && textProps.buttons.sqB;
+      const btnCfgC = textProps.buttons && textProps.buttons.sqC;
+      const fontA = (btnCfgA && (btnCfgA.behindFont || btnCfgA.font || btnCfgA.fontFamily)) || null;
+      const fontB = (btnCfgB && (btnCfgB.behindFont || btnCfgB.font || btnCfgB.fontFamily)) || null;
+      const fontC = (btnCfgC && (btnCfgC.behindFont || btnCfgC.font || btnCfgC.fontFamily)) || null;
+      const sizeA = (btnCfgA && btnCfgA.behindSize) || null;
+      const sizeB = (btnCfgB && btnCfgB.behindSize) || null;
+      const sizeC = (btnCfgC && btnCfgC.behindSize) || null;
+      const spaceA = (btnCfgA && btnCfgA.behindSpacing) || null;
+      const spaceB = (btnCfgB && btnCfgB.behindSpacing) || null;
+      const spaceC = (btnCfgC && btnCfgC.behindSpacing) || null;
+
+      // Update revealed text & reactive typing voice
       if (lockedButton === sqA) {
-        setTextFn(buttonLabels.sqA || 'Summary');
+        setTextFn(buttonLabels.sqA || 'Magic', fontA, sizeA, spaceA);
       } else if (lockedButton === sqB) {
-        setTextFn(defaultBehindText || buttonLabels.sqB || 'Project 1');
+        setTextFn(defaultBehindText || buttonLabels.sqB || 'Project 1', fontB, sizeB, spaceB);
       } else if (lockedButton === sqC) {
-        setTextFn(buttonLabels.sqC || 'Media');
+        setTextFn(buttonLabels.sqC || 'Love', fontC, sizeC, spaceC);
       } else {
-        setTextFn(defaultBehindText);
+        setTextFn(defaultBehindText, null, null, null);
+      }
+
+      if (lockedButton !== buttons._activePeelReaction) {
+        const prevReaction = buttons._activePeelReaction;
+        buttons._activePeelReaction = lockedButton;
+        if (window.TypingEngine && window.TypingEngine.react) {
+          if (lockedButton === sqA) {
+            window.TypingEngine.react('btnTech');
+          } else if (lockedButton === sqB) {
+            window.TypingEngine.react('btnView');
+          } else if (lockedButton === sqC) {
+            window.TypingEngine.react('btnArt');
+          } else if (prevReaction) {
+            // Only reset if an active button peel reaction was previously locked
+            window.TypingEngine.resetToDefaultAfter(300);
+          }
+        }
       }
 
       // Handle summary icon playback trigger/pause:
@@ -565,6 +617,37 @@
         triggerSummaryPlay(sqA);
       } else {
         stopSummaryPlay(sqA);
+      }
+
+      // Handle love icon playback trigger/pause:
+      // Plays ONLY when sqC's icon actually appears (based on iconAppearPercent), or when selected!
+      const sqCData = sqData.find(d => d.sq === sqC);
+      let isSqCVisible = false;
+
+      if (lockedButton === sqC) {
+        isSqCVisible = true;
+      } else if (sqCData) {
+        const sqCDist = Math.min(sqCData.tipDist, sqCData.mouseDist);
+        if (sqCDist < startDistance) {
+          let pC = 0;
+          if (growthMode === 'tween') {
+            pC = 1;
+          } else {
+            pC = (sqCDist <= fullSizeDistance) ? 1 : (startDistance - sqCDist) / (startDistance - fullSizeDistance);
+            pC = Math.max(0, Math.min(1, pC));
+          }
+          isSqCVisible = (pC >= appearRatio);
+        }
+      }
+
+      const loveIcon = getLoveIcon();
+      if (loveIcon) {
+        const loveCfg = loveProps || (typeof CardConfig !== 'undefined' ? CardConfig.loveProps : null) || (typeof window !== 'undefined' ? window.loveProps : null);
+        if (isSqCVisible) {
+          loveIcon.play(sqC, loveCfg);
+        } else {
+          loveIcon.stop(sqC);
+        }
       }
 
       // PASS 2: 2-STAGE VISUAL ANIMATION
@@ -682,19 +765,42 @@
           if (eyelidEl) gsap.to(eyelidEl, { fill: col.eyelid, duration: 0.15, overwrite: "auto" });
           if (pupilEl) gsap.to(pupilEl, { stroke: col.pupil, fill: col.pupilFill, duration: 0.15, overwrite: "auto" });
         }
+
+        // Update Love Icon in sqC
+        if (loveIcon) {
+          const loveCfg = loveProps || (typeof CardConfig !== 'undefined' ? CardConfig.loveProps : null) || (typeof window !== 'undefined' ? window.loveProps : null);
+          loveIcon.updateVisuals(sq, isLocked, iconOpacity, loveCfg);
+        }
       });
 
       return lockedButton;
     },
 
     // Directly highlight a button to max lock state (scale 4, active color, icon open)
-    highlight(buttons, buttonToLock, summaryProps, buttonTextProps, eyeProps) {
+    highlight(buttons, buttonToLock, summaryProps, buttonTextProps, eyeProps, loveProps) {
       const { sqA, sqB, sqC } = buttons;
+
+      buttons._activePeelReaction = buttonToLock;
+      if (window.TypingEngine && window.TypingEngine.react) {
+        if (buttonToLock === sqA) window.TypingEngine.react('btnTech');
+        else if (buttonToLock === sqB) window.TypingEngine.react('btnView');
+        else if (buttonToLock === sqC) window.TypingEngine.react('btnArt');
+      }
 
       if (buttonToLock === sqA) {
         triggerSummaryPlay(sqA);
       } else {
         stopSummaryPlay(sqA);
+      }
+
+      const loveCfg = loveProps || (typeof CardConfig !== 'undefined' ? CardConfig.loveProps : null) || (typeof window !== 'undefined' ? window.loveProps : null);
+      const loveIcon = getLoveIcon();
+      if (loveIcon) {
+        if (buttonToLock === sqC) {
+          loveIcon.play(sqC, loveCfg);
+        } else {
+          loveIcon.stop(sqC);
+        }
       }
 
       const maxScale = (typeof CardConfig !== 'undefined' && CardConfig.buttonProximityProps && CardConfig.buttonProximityProps.maxScale) || 4;
@@ -752,15 +858,26 @@
           if (eyelidEl) gsap.to(eyelidEl, { fill: col.eyelid, duration: 0.15, overwrite: "auto" });
           if (pupilEl) gsap.to(pupilEl, { stroke: col.pupil, fill: col.pupilFill, duration: 0.15, overwrite: "auto" });
         }
+
+        if (loveIcon) {
+          loveIcon.updateVisuals(sq, isTarget, iconOpacity, loveCfg);
+        }
       });
     },
 
     // Reset all buttons back to resting scale and default fill
-    reset(buttons, summaryProps, buttonTextProps, eyeProps) {
+    reset(buttons, summaryProps, buttonTextProps, eyeProps, loveProps) {
       const { sqA, sqB, sqC } = buttons;
+      const prev = buttons._activePeelReaction;
+      buttons._activePeelReaction = null;
+      if (prev && window.TypingEngine && window.TypingEngine.resetToDefaultAfter) {
+        window.TypingEngine.resetToDefaultAfter(200);
+      }
       stopSummaryPlay(sqA);
       const sumColors = CardButtons.getSummaryColors(summaryProps || (typeof CardConfig !== 'undefined' ? CardConfig.summaryProps : null));
       const eyeColors = CardButtons.getEyeColors(eyeProps);
+      const loveCfg = loveProps || (typeof CardConfig !== 'undefined' ? CardConfig.loveProps : null) || (typeof window !== 'undefined' ? window.loveProps : null);
+      const loveIcon = getLoveIcon();
       const textProps = buttonTextProps || (typeof CardConfig !== 'undefined' ? CardConfig.buttonTextProps : null) || {};
       const textDefaultColor = textProps.color || '#111111';
 
@@ -798,6 +915,10 @@
           if (lineEls.length) gsap.set(lineEls, { fill: sumColors.default.lines });
           if (eyelidEl) gsap.set(eyelidEl, { fill: sumColors.default.eyelid });
           if (pupilEl) gsap.set(pupilEl, { stroke: sumColors.default.pupil, fill: sumColors.default.pupilFill });
+        }
+
+        if (loveIcon) {
+          loveIcon.reset(sq, loveCfg);
         }
       });
     }

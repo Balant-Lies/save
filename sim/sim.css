@@ -1,0 +1,356 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+body {
+  background-color: #ffffff;
+  font-family: 'Space Mono', monospace;
+  color: #111;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+}
+
+/* -------------------------------------------------- */
+/* WORKSPACE (CANVAS DESK) */
+/* -------------------------------------------------- */
+#workspace {
+  flex: 1;
+  height: 100vh;
+  position: relative;
+  overflow: hidden;
+  background-color: #ffffff;
+}
+
+#workspaceGuide {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  font-size: 11px;
+  color: #444;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #bbb;
+  padding: 8px 12px;
+  border-radius: 4px;
+  pointer-events: none;
+  line-height: 1.45;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+
+/* The Draggable Sticker Container (Clean / No Drag Drop-Shadow) */
+#stickerWrapper {
+  position: absolute;
+  top: 240px;
+  left: 320px;
+  cursor: grab;
+  touch-action: none;
+  display: inline-block;
+}
+
+#stickerWrapper:active {
+  cursor: grabbing;
+}
+
+#stickerSvg {
+  display: block;
+  overflow: visible;
+}
+
+/* -------------------------------------------------- */
+/* TIER 1 MODIFIER STAMPS DOCK & INTERACTION */
+/* -------------------------------------------------- */
+#stampsDock {
+  position: absolute;
+  bottom: 20px;
+  left: 20px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1.5px solid #222;
+  border-radius: 6px;
+  padding: 10px 14px;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+  z-index: 10;
+  backdrop-filter: blur(4px);
+}
+
+.dock-title {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #666;
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.dock-tray {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.modifier-stamp {
+  position: relative;
+  cursor: grab;
+  touch-action: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  user-select: none;
+}
+
+.modifier-stamp:active {
+  cursor: grabbing;
+}
+
+.modifier-stamp.is-dragging {
+  z-index: 1000;
+  transform: scale(1.06);
+}
+
+.modifier-stamp.is-applied {
+  z-index: 60;
+}
+
+.modifier-stamp.is-applied .stamp-name {
+  display: none;
+}
+
+.stamp-svg {
+  display: block;
+  overflow: visible;
+  transition: width 0.15s ease, height 0.15s ease;
+}
+
+.stamp-base, .stamp-icon-fill, .stamp-icon-stroke, .stamp-icon-circle {
+  transition: fill 0.18s ease, stroke 0.18s ease;
+}
+
+.stamp-name {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #555;
+}
+
+/* -------------------------------------------------- */
+/* CONTROL PANEL (SIDEBAR) */
+/* -------------------------------------------------- */
+#panel {
+  width: 400px;
+  height: 100vh;
+  background: #fbfbfb;
+  border-left: 2px solid #111;
+  padding: 18px 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  box-shadow: -4px 0 24px rgba(0,0,0,0.08);
+  z-index: 10;
+}
+
+.panel-header {
+  border-bottom: 2px solid #111;
+  padding-bottom: 8px;
+}
+
+.panel-header h1 {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #000;
+}
+
+.panel-header p {
+  font-size: 11px;
+  color: #666;
+  margin-top: 3px;
+  line-height: 1.35;
+}
+
+.section-title {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #000;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding-bottom: 4px;
+  border-bottom: 1.5px solid #111;
+  margin-top: 2px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.ctrl-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ctrl-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  color: #222;
+}
+
+.ctrl-val {
+  font-weight: 700;
+  color: #000;
+  background: #eee;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 10.5px;
+}
+
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+input[type="range"] {
+  flex: 1;
+  height: 4px;
+  background: #ccc;
+  border-radius: 2px;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #111;
+  cursor: pointer;
+  border: 1px solid #fff;
+}
+
+input[type="number"] {
+  width: 60px;
+  padding: 3px 6px;
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  border: 1.5px solid #222;
+  border-radius: 3px;
+  background: #fff;
+  text-align: right;
+}
+
+.row-2 {
+  display: flex;
+  gap: 10px;
+}
+
+.row-2 .ctrl-group {
+  flex: 1;
+}
+
+input[type="text"] {
+  width: 100%;
+  padding: 5px 8px;
+  font-family: 'Space Mono', monospace;
+  font-size: 11.5px;
+  border: 1.5px solid #222;
+  border-radius: 3px;
+  background: #fff;
+  outline: none;
+}
+
+.color-picker-wrap {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+input[type="color"] {
+  width: 32px;
+  height: 28px;
+  border: 1.5px solid #222;
+  border-radius: 3px;
+  padding: 0;
+  cursor: pointer;
+  background: none;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  cursor: pointer;
+  padding: 2px 0;
+}
+
+.checkbox-row input {
+  cursor: pointer;
+  accent-color: #111;
+  width: 14px;
+  height: 14px;
+}
+
+.preset-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.preset-btn, .action-btn {
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  padding: 6px 8px;
+  background: #fff;
+  border: 1.5px solid #222;
+  border-radius: 3px;
+  cursor: pointer;
+  font-weight: 700;
+  text-align: center;
+  transition: all 0.1s ease;
+}
+
+.preset-btn:hover, .action-btn:hover {
+  background: #111;
+  color: #fff;
+}
+
+.preset-btn:active, .action-btn:active {
+  transform: translateY(1px);
+}
+
+.badge-sync {
+  background: #e0f2fe;
+  color: #0369a1;
+  border: 1px solid #7dd3fc;
+  border-radius: 3px;
+  padding: 2px 6px;
+  font-size: 9.5px;
+  font-weight: 700;
+  display: inline-block;
+}
+
+.code-box {
+  background: #111;
+  color: #4ade80;
+  font-size: 10px;
+  padding: 10px;
+  border-radius: 4px;
+  border: 1px solid #333;
+  overflow-x: auto;
+  white-space: pre;
+  line-height: 1.45;
+  max-height: 160px;
+}
+

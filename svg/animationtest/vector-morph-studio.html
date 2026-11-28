@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vector Morph Studio — Custom Icon Keyframe Animator</title>
+  <style>
+    @font-face {
+      font-family: 'Departure Mono';
+      src: url('../../fonts/DepartureMono-Regular.woff2') format('woff2');
+      font-weight: 400;
+      font-style: normal;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #0f1012;
+      --panel-bg: #16181b;
+      --panel-border: #26292e;
+      --text-main: #f0f2f5;
+      --text-muted: #8a909a;
+      --accent: #2ecc71;
+      --accent-hover: #27ae60;
+      --accent-blue: #3b82f6;
+      --danger: #ef4444;
+      --font-mono: 'Departure Mono', monospace, monospace;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.4;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* TOP HEADER */
+    header {
+      background: var(--panel-bg);
+      border-bottom: 1px solid var(--panel-border);
+      padding: 10px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-badge {
+      font-size: 10px;
+      background: #25282e;
+      color: var(--accent);
+      padding: 2px 6px;
+      border-radius: 3px;
+      border: 1px solid #333842;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      background: #22252a;
+      color: var(--text-main);
+      border: 1px solid var(--panel-border);
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    button:hover {
+      background: #2c3036;
+      border-color: #3e444d;
+      color: #fff;
+    }
+
+    button.btn-accent {
+      background: var(--accent);
+      color: #0b2212;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+
+    button.btn-accent:hover {
+      background: var(--accent-hover);
+    }
+
+    button.btn-active {
+      background: var(--accent-blue);
+      border-color: var(--accent-blue);
+      color: #ffffff;
+    }
+
+    /* MAIN WORKSPACE LAYOUT */
+    .workspace {
+      display: grid;
+      grid-template-columns: 280px 1fr 320px;
+      flex: 1;
+      min-height: 0;
+      position: relative;
+    }
+
+    /* SIDE PANELS */
+    .panel {
+      background: var(--panel-bg);
+      border-right: 1px solid var(--panel-border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .panel-right {
+      border-right: none;
+      border-left: 1px solid var(--panel-border);
+    }
+
+    .panel-header {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--panel-border);
+      font-weight: 700;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #131417;
+    }
+
+    .panel-body {
+      padding: 14px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    /* CENTER STAGE (CANVAS) */
+    .stage-container {
+      background: #090a0c;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background-image: 
+        radial-gradient(#1f2329 1px, transparent 1px),
+        radial-gradient(#1f2329 1px, #090a0c 1px);
+      background-size: 20px 20px;
+      background-position: 0 0, 10px 10px;
+    }
+
+    .stage-canvas-wrap {
+      position: relative;
+      width: 400px;
+      height: 400px;
+      border: 1px dashed #2a2f38;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(18, 20, 24, 0.6);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    }
+
+    .viewport-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    /* STAGE OVERLAYS & HANDLES */
+    .vertex-handle {
+      fill: var(--accent);
+      stroke: #000;
+      stroke-width: 1.5;
+      cursor: grab;
+      transition: r 0.1s ease, fill 0.1s ease;
+    }
+
+    .vertex-handle:hover {
+      r: 6;
+      fill: #ffffff;
+    }
+
+    .vertex-handle:active {
+      cursor: grabbing;
+      fill: #ffff00;
+    }
+
+    .stage-toolbar {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      display: flex;
+      gap: 6px;
+      background: rgba(22, 24, 27, 0.9);
+      padding: 6px;
+      border-radius: 6px;
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(8px);
+    }
+
+    .zoom-readout {
+      padding: 6px 8px;
+      color: var(--text-muted);
+      font-size: 11px;
+    }
+
+    /* BOTTOM TIMELINE BAR */
+    .timeline-container {
+      background: var(--panel-bg);
+      border-top: 1px solid var(--panel-border);
+      padding: 12px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 10;
+    }
+
+    .timeline-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .playback-buttons {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .timecode-display {
+      font-size: 12px;
+      color: var(--accent);
+      background: #0d0f12;
+      padding: 4px 8px;
+      border-radius: 4px;
+      border: 1px solid #20242a;
+      min-width: 90px;
+      text-align: center;
+    }
+
+    .track-wrapper {
+      position: relative;
+      height: 36px;
+      background: #0e1013;
+      border-radius: 4px;
+      border: 1px solid var(--panel-border);
+      display: flex;
+      align-items: center;
+      padding: 0 10px;
+    }
+
+    .timeline-slider {
+      width: 100%;
+      -webkit-appearance: none;
+      background: transparent;
+      outline: none;
+      z-index: 3;
+      cursor: pointer;
+    }
+
+    .timeline-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 24px;
+      background: var(--accent);
+      border: 2px solid #000;
+      border-radius: 2px;
+      cursor: ew-resize;
+      box-shadow: 0 0 8px rgba(46, 204, 113, 0.5);
+    }
+
+    .keyframe-marker-track {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      top: 0;
+      bottom: 0;
+      pointer-events: none;
+    }
+
+    .keyframe-marker {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%) rotate(45deg);
+      width: 10px;
+      height: 10px;
+      background: #f59e0b;
+      border: 1.5px solid #000;
+      border-radius: 1px;
+    }
+
+    /* LAYER CARDS */
+    .layer-item {
+      background: #1e2126;
+      border: 1px solid var(--panel-border);
+      padding: 10px;
+      border-radius: 5px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .layer-item:hover {
+      background: #252930;
+    }
+
+    .layer-item.active {
+      border-color: var(--accent);
+      background: #232a26;
+    }
+
+    .layer-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .layer-name {
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .layer-badge {
+      font-size: 9px;
+      background: #111;
+      padding: 1px 4px;
+      border-radius: 2px;
+      color: var(--text-muted);
+    }
+
+    .layer-props {
+      display: flex;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .layer-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+      border: 1px solid #444;
+      display: inline-block;
+      vertical-align: middle;
+    }
+
+    /* KEYFRAME POSE LIST */
+    .pose-card {
+      background: #1e2126;
+      border: 1px solid var(--panel-border);
+      border-radius: 5px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+
+    .pose-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .pose-title {
+      font-weight: 700;
+      color: #f59e0b;
+      font-size: 12px;
+    }
+
+    .pose-time {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .form-group {
+      margin-bottom: 8px;
+    }
+
+    label {
+      display: block;
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+
+    input[type="text"], select, textarea {
+      width: 100%;
+      background: #101215;
+      border: 1px solid #2d3138;
+      color: #fff;
+      padding: 6px 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      border-radius: 3px;
+      outline: none;
+    }
+
+    input[type="text"]:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+
+    /* MODAL WINDOWS */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      width: 600px;
+      max-width: 90vw;
+      max-height: 85vh;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.8);
+    }
+
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--panel-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+    }
+
+    .modal-body {
+      padding: 18px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .code-preview {
+      background: #0a0b0d;
+      border: 1px solid #25282f;
+      padding: 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #7ee787;
+      border-radius: 4px;
+      overflow-x: auto;
+      white-space: pre;
+      line-height: 1.5;
+      user-select: text;
+    }
+
+    .modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--panel-border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <div class="brand">
+      <div class="brand-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2">
+          <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+        </svg>
+        VECTOR MORPH STUDIO
+      </div>
+      <div class="brand-badge">DE-BLOATED SVG & MORPHING ENGINE</div>
+    </div>
+    <div class="header-actions">
+      <button id="btnLoadLove" title="Load Love.svg directly">
+        <span>♥</span> Load Love.svg
+      </button>
+      <button id="btnPasteSvg">
+        <span>📋</span> Paste Figma SVG
+      </button>
+      <button id="btnExportCode" class="btn-accent">
+        <span>⚡</span> Export GSAP / JS Code
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="workspace">
+
+    <!-- LEFT PANEL: LAYERS -->
+    <div class="panel">
+      <div class="panel-header">
+        <span>Layers & Shapes</span>
+        <span id="layerCountBadge" class="brand-badge">5 Layers</span>
+      </div>
+      <div class="panel-body">
+        <div style="margin-bottom: 12px;">
+          <button id="btnDebloatAll" style="width: 100%; justify-content: center; background: #202824; border-color: #274431; color: var(--accent);">
+            ✓ Outside-Stroke De-bloater Active
+          </button>
+        </div>
+        <div id="layerList"></div>
+      </div>
+    </div>
+
+    <!-- CENTER PANEL: STAGE -->
+    <div class="stage-container">
+      <div class="stage-toolbar">
+        <button id="btnToggleVertices" class="btn-active" title="Toggle interactive vertex points">
+          <span>🎯</span> Vertex Handles
+        </button>
+        <button id="btnZoomIn">＋</button>
+        <button id="btnZoomOut">－</button>
+        <button id="btnZoomReset">Reset</button>
+        <div class="zoom-readout" id="zoomLevel">100%</div>
+      </div>
+
+      <div class="stage-canvas-wrap" id="stageCanvasWrap">
+        <svg id="stageSvg" class="viewport-svg" viewBox="0 0 85 89"></svg>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL: KEYFRAME TARGETS -->
+    <div class="panel panel-right">
+      <div class="panel-header">
+        <span>Morph Keyframes</span>
+        <button id="btnAddKeyframe" style="padding: 2px 8px; font-size: 10px;">+ Add Pose</button>
+      </div>
+      <div class="panel-body">
+        <div class="form-group">
+          <label>Interpolation Easing</label>
+          <select id="easingSelect">
+            <option value="power2.out">Power2 Out (Smooth Deceleration)</option>
+            <option value="back.out(1.7)" selected>Back Out (Satisfying Pop / Overshoot)</option>
+            <option value="elastic.out(1, 0.3)">Elastic Out (High-Energy Spring)</option>
+            <option value="power1.inOut">Ease In-Out (Natural Wave)</option>
+            <option value="linear">Linear (Constant Rate)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Total Duration (Seconds)</label>
+          <input type="text" id="durationInput" value="0.65">
+        </div>
+
+        <div style="border-top: 1px solid var(--panel-border); margin: 12px 0;"></div>
+
+        <div id="keyframeCardList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM TIMELINE BAR -->
+  <div class="timeline-container">
+    <div class="timeline-controls">
+      <div class="playback-buttons">
+        <button id="btnPlayPause" class="btn-accent" style="width: 80px; justify-content: center;">
+          ▶ Play
+        </button>
+        <button id="btnLoopToggle" class="btn-active">
+          🔁 Loop: ON
+        </button>
+        <button id="btnPingPongToggle">
+          ⇄ Ping-Pong: OFF
+        </button>
+        <select id="speedSelect" style="width: 80px;">
+          <option value="0.25">0.25x</option>
+          <option value="0.5">0.5x</option>
+          <option value="1" selected>1.0x</option>
+          <option value="2">2.0x</option>
+        </select>
+      </div>
+
+      <div class="timecode-display" id="timecode">
+        0.00s / 0.65s
+      </div>
+    </div>
+
+    <div class="track-wrapper">
+      <div class="keyframe-marker-track" id="markerTrack"></div>
+      <input type="range" class="timeline-slider" id="timelineScrubber" min="0" max="1000" value="0">
+    </div>
+  </div>
+
+  <!-- MODAL: PASTE FIGMA SVG -->
+  <div class="modal-overlay" id="pasteModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span>Paste Raw Figma SVG</span>
+        <button id="btnClosePasteModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="color: var(--text-muted); margin-bottom: 10px;">
+          Paste raw exported SVG code from Figma. Outside strokes, masks, and defs bloat will automatically be sanitized into clean paths with <code>paint-order: stroke fill</code>.
+        </p>
+        <textarea id="svgPasteTextarea" rows="12" placeholder="<svg ...> ... </svg>"></textarea>
+      </div>
+      <div class="modal-footer">
+        <button id="btnCancelPaste">Cancel</button>
+        <button id="btnImportPaste" class="btn-accent">Import & De-bloat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EXPORT CODE -->
+  <div class="modal-overlay" id="exportModal">
+    <div class="modal-card" style="width: 750px;">
+      <div class="modal-header">
+        <span>Exported Morph Code for Card Buttons</span>
+        <button id="btnCloseExportModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+          <button id="tabGsap" class="btn-active">GSAP Animation Code</button>
+          <button id="tabPureJs">Pure Math JS (Zero-Dep)</button>
+          <button id="tabCleanSvg">Cleaned SVG</button>
+        </div>
+        <div class="code-preview" id="exportCodeBlock"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnCopyExport" class="btn-accent">📋 Copy Code to Clipboard</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GSAP CDN FOR TIMELINE PLAYBACK -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+
+  <script>
+    // ====================================================
+    // VECTOR MORPH STUDIO — ENGINE
+    // ====================================================
+
+    // Initial Love.svg clean layer data
+    const DEFAULT_LOVE_SVG = `
+<svg width="85" height="89" viewBox="0 0 85 89" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path id="top-curve" d="M25.8652 29.4748C32.2891 27.9109 38.9732 9.97009 38.9732 9.97009C38.9732 9.97009 21.3803 6.03203 14.9402 10.6122C8.50021 15.1925 5.77439 29.1984 5.77439 29.1984C5.77439 29.1984 19.4412 31.0388 25.8652 29.4748Z" fill="black" stroke-width="1.2" stroke="black"/>
+  <path id="oval-cut" d="M27.2528 22.5945C29.2089 25.9718 28.0568 30.2952 24.6796 32.2513C21.3023 34.2073 16.9789 33.0552 15.0228 29.678C13.0668 26.3008 14.2189 21.9773 17.5961 20.0213C20.9733 18.0652 25.2968 19.2173 27.2528 22.5945Z" stroke-width="3.6" stroke="white" fill="none"/>
+  <path id="poly-black" d="M20.0215 50.5L29.0215 67L42.0215 72L50.0117 50.5L35.5215 30L29.0215 50.5H20.0215Z" fill="black" stroke="black" stroke-width="1"/>
+  <path id="poly-white" d="M29.0137 58.2262L33.9228 67.2619L41.0137 70L44.0137 58.2262L37.4682 47L33.9228 58.2262H29.0137Z" fill="white" stroke="white" stroke-width="1"/>
+  <path id="body-path" d="M48.1312 32.2816L49.1142 44.3273L44.7381 60.0438L23.3752 70.6795L17.033 62.3048L19.5899 54.0122L10.9696 47.4401L7.39649 63.0912L22.2112 86.134L59.1513 83.1194L81.5195 50.2112L77.5195 39L66.1665 50.2112L73.0256 30.25L65.4544 16.721L57.7516 21.3916L62.2584 27.0867L56.235 47.3839L51.7288 21.8831L41.6907 22.7023L40.3712 31.2981L48.1312 32.2816Z" fill="black" stroke="white" stroke-width="8" paint-order="stroke fill" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>
+    `.trim();
+
+    // App State
+    const AppState = {
+      zoom: 1,
+      showVertices: true,
+      isPlaying: false,
+      isLoop: true,
+      isPingPong: false,
+      speed: 1,
+      currentTime: 0,
+      duration: 0.65,
+      easing: 'back.out(1.7)',
+      selectedLayerId: 'body-path',
+      layers: [],
+      // Keyframe poses per layer
+      keyframePoses: [
+        { id: 0, time: 0.0, name: 'Resting State' },
+        { id: 1, time: 0.35, name: 'Pulse Overshoot' },
+        { id: 2, time: 0.65, name: 'Settled' }
+      ]
+    };
+
+    // ====================================================
+    // FIGMA SANITIZER & PARSER
+    // ====================================================
+    function sanitizeFigmaSvg(rawText) {
+      const defsMatch = rawText.match(/<defs>([\s\S]*?)<\/defs>/i);
+      const defsContent = defsMatch ? defsMatch[1] : '';
+      
+      const defPaths = {};
+      const pathRegex = /<path\s+id="([^"]+)"\s+d="([^"]+)"/gi;
+      let match;
+      while ((match = pathRegex.exec(defsContent)) !== null) {
+        defPaths[match[1]] = match[2];
+      }
+
+      let cleaned = rawText;
+      cleaned = cleaned.replace(/<use\s+xlink:href="#([^"]+)"\s+fill="([^"]+)"\/>/gi, (m, id, fill) => {
+        const d = defPaths[id] || '';
+        return `<path id="body-path" d="${d}" fill="${fill}" stroke="white" stroke-width="8" paint-order="stroke fill" stroke-linejoin="round" stroke-linecap="round"/>`;
+      });
+
+      cleaned = cleaned.replace(/<mask[\s\S]*?<\/mask>/gi, '');
+      cleaned = cleaned.replace(/<path\s+d="[^"]+"\s+stroke-width="[^"]+"\s+stroke="[^"]+"\s+mask="url\([^)]+\)"\/>/gi, '');
+      cleaned = cleaned.replace(/<defs>[\s\S]*?<\/defs>/gi, '');
+      cleaned = cleaned.replace(/^\s*[\r\n]/gm, '');
+
+      return cleaned;
+    }
+
+    // ====================================================
+    // CUBIC BEZIER PATH NORMALIZER & INTERPOLATOR
+    // ====================================================
+    function parsePathToCubicSegments(d) {
+      const commandRegex = /([MLCSQTZ])([^MLCSQTZ]*)/gi;
+      let match;
+      const commands = [];
+      while ((match = commandRegex.exec(d)) !== null) {
+        const type = match[1].toUpperCase();
+        const args = match[2].trim().split(/[\s,]+/).filter(Boolean).map(Number);
+        commands.push({ type, args });
+      }
+
+      const segments = [];
+      let currX = 0, currY = 0;
+      let startX = 0, startY = 0;
+
+      for (let i = 0; i < commands.length; i++) {
+        const cmd = commands[i];
+        if (cmd.type === 'M') {
+          currX = cmd.args[0];
+          currY = cmd.args[1];
+          startX = currX;
+          startY = currY;
+        } else if (cmd.type === 'L') {
+          const x = cmd.args[0];
+          const y = cmd.args[1];
+          segments.push({
+            x0: currX, y0: currY,
+            x1: currX + (x - currX) / 3, y1: currY + (y - currY) / 3,
+            x2: currX + 2 * (x - currX) / 3, y2: currY + 2 * (y - currY) / 3,
+            x3: x, y3: y
+          });
+          currX = x;
+          currY = y;
+        } else if (cmd.type === 'C') {
+          for (let j = 0; j < cmd.args.length; j += 6) {
+            const x1 = cmd.args[j], y1 = cmd.args[j+1];
+            const x2 = cmd.args[j+2], y2 = cmd.args[j+3];
+            const x3 = cmd.args[j+4], y3 = cmd.args[j+5];
+            segments.push({
+              x0: currX, y0: currY,
+              x1, y1, x2, y2, x3, y3
+            });
+            currX = x3;
+            currY = y3;
+          }
+        } else if (cmd.type === 'Z') {
+          if (currX !== startX || currY !== startY) {
+            segments.push({
+              x0: currX, y0: currY,
+              x1: currX + (startX - currX) / 3, y1: currY + (startY - currY) / 3,
+              x2: currX + 2 * (startX - currX) / 3, y2: currY + 2 * (startY - currY) / 3,
+              x3: startX, y3: startY
+            });
+            currX = startX;
+            currY = startY;
+          }
+        }
+      }
+      return { startX, startY, segments };
+    }
+
+    function splitCubicAtHalf(seg) {
+      const p0 = { x: seg.x0, y: seg.y0 };
+      const p1 = { x: seg.x1, y: seg.y1 };
+      const p2 = { x: seg.x2, y: seg.y2 };
+      const p3 = { x: seg.x3, y: seg.y3 };
+
+      const p01 = { x: (p0.x + p1.x) / 2, y: (p0.y + p1.y) / 2 };
+      const p12 = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+      const p23 = { x: (p2.x + p3.x) / 2, y: (p2.y + p3.y) / 2 };
+
+      const p012 = { x: (p01.x + p12.x) / 2, y: (p01.y + p12.y) / 2 };
+      const p123 = { x: (p12.x + p23.x) / 2, y: (p12.y + p23.y) / 2 };
+      const p0123 = { x: (p012.x + p123.x) / 2, y: (p012.y + p123.y) / 2 };
+
+      return [
+        { x0: p0.x, y0: p0.y, x1: p01.x, y1: p01.y, x2: p012.x, y2: p012.y, x3: p0123.x, y3: p0123.y },
+        { x0: p0123.x, y0: p0123.y, x1: p123.x, y1: p123.y, x2: p23.x, y2: p23.y, x3: p3.x, y3: p3.y }
+      ];
+    }
+
+    function equalizeSegments(shapeA, shapeB) {
+      const segsA = [...shapeA.segments];
+      const segsB = [...shapeB.segments];
+
+      while (segsA.length < segsB.length) {
+        let maxLen = -1, maxIdx = 0;
+        for (let i = 0; i < segsA.length; i++) {
+          const s = segsA[i];
+          const len = Math.hypot(s.x3 - s.x0, s.y3 - s.y0);
+          if (len > maxLen) { maxLen = len; maxIdx = i; }
+        }
+        const [s1, s2] = splitCubicAtHalf(segsA[maxIdx]);
+        segsA.splice(maxIdx, 1, s1, s2);
+      }
+
+      while (segsB.length < segsA.length) {
+        let maxLen = -1, maxIdx = 0;
+        for (let i = 0; i < segsB.length; i++) {
+          const s = segsB[i];
+          const len = Math.hypot(s.x3 - s.x0, s.y3 - s.y0);
+          if (len > maxLen) { maxLen = len; maxIdx = i; }
+        }
+        const [s1, s2] = splitCubicAtHalf(segsB[maxIdx]);
+        segsB.splice(maxIdx, 1, s1, s2);
+      }
+
+      return {
+        a: { startX: shapeA.startX, startY: shapeA.startY, segments: segsA },
+        b: { startX: shapeB.startX, startY: shapeB.startY, segments: segsB }
+      };
+    }
+
+    function interpolateShapes(eqA, eqB, t) {
+      const startX = eqA.startX + (eqB.startX - eqA.startX) * t;
+      const startY = eqA.startY + (eqB.startY - eqA.startY) * t;
+
+      let d = `M ${startX.toFixed(2)} ${startY.toFixed(2)}`;
+      for (let i = 0; i < eqA.segments.length; i++) {
+        const sa = eqA.segments[i];
+        const sb = eqB.segments[i];
+
+        const x1 = sa.x1 + (sb.x1 - sa.x1) * t;
+        const y1 = sa.y1 + (sb.y1 - sa.y1) * t;
+        const x2 = sa.x2 + (sb.x2 - sa.x2) * t;
+        const y2 = sa.y2 + (sb.y2 - sa.y2) * t;
+        const x3 = sa.x3 + (sb.x3 - sa.x3) * t;
+        const y3 = sa.y3 + (sb.y3 - sa.y3) * t;
+
+        d += ` C ${x1.toFixed(2)} ${y1.toFixed(2)}, ${x2.toFixed(2)} ${y2.toFixed(2)}, ${x3.toFixed(2)} ${y3.toFixed(2)}`;
+      }
+      d += ' Z';
+      return d;
+    }
+
+    // ====================================================
+    // UI INITIALIZATION & SVG LOADING
+    // ====================================================
+    function loadSvgString(svgString) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(svgString, 'image/svg+xml');
+      const svgEl = doc.querySelector('svg');
+      if (!svgEl) return;
+
+      const pathEls = Array.from(svgEl.querySelectorAll('path'));
+      AppState.layers = pathEls.map((p, idx) => {
+        const id = p.getAttribute('id') || `layer-${idx + 1}`;
+        const d = p.getAttribute('d');
+        const fill = p.getAttribute('fill') || 'none';
+        const stroke = p.getAttribute('stroke') || 'none';
+        const strokeWidth = p.getAttribute('stroke-width') || '1';
+        const paintOrder = p.getAttribute('paint-order') || 'normal';
+
+        // Initialize default deformed keyframe poses for testing
+        // Pose 1 has subtle scaling/expansion pulse!
+        const parsedBase = parsePathToCubicSegments(d);
+        const pose1Segments = parsedBase.segments.map(s => ({
+          x0: s.x0 * 1.05 - 2, y0: s.y0 * 1.05 - 2,
+          x1: s.x1 * 1.05 - 2, y1: s.y1 * 1.05 - 2,
+          x2: s.x2 * 1.05 - 2, y2: s.y2 * 1.05 - 2,
+          x3: s.x3 * 1.05 - 2, y3: s.y3 * 1.05 - 2
+        }));
+
+        return {
+          id,
+          fill,
+          stroke,
+          strokeWidth,
+          paintOrder,
+          poses: {
+            0: d,
+            1: interpolateShapes(parsedBase, { startX: parsedBase.startX * 1.05 - 2, startY: parsedBase.startY * 1.05 - 2, segments: pose1Segments }, 1),
+            2: d
+          }
+        };
+      });
+
+      renderLayerList();
+      renderKeyframeList();
+      renderStage();
+      updateTimelineMarkers();
+    }
+
+    // Render left panel layers
+    function renderLayerList() {
+      const container = document.getElementById('layerList');
+      container.innerHTML = '';
+
+      document.getElementById('layerCountBadge').textContent = `${AppState.layers.length} Layers`;
+
+      AppState.layers.forEach(layer => {
+        const item = document.createElement('div');
+        item.className = `layer-item ${layer.id === AppState.selectedLayerId ? 'active' : ''}`;
+        item.onclick = () => {
+          AppState.selectedLayerId = layer.id;
+          renderLayerList();
+          renderStage();
+        };
+
+        item.innerHTML = `
+          <div class="layer-top-row">
+            <span class="layer-name">
+              <span class="layer-swatch" style="background: ${layer.fill !== 'none' ? layer.fill : 'transparent'}; border-color: ${layer.stroke !== 'none' ? layer.stroke : '#444'};"></span>
+              #${layer.id}
+            </span>
+            <span class="layer-badge">${layer.stroke !== 'none' ? layer.strokeWidth + 'px str' : 'fill'}</span>
+          </div>
+          <div class="layer-props">
+            <span>Fill: ${layer.fill}</span>
+            <span>Stroke: ${layer.stroke}</span>
+          </div>
+        `;
+        container.appendChild(item);
+      });
+    }
+
+    // Render right panel keyframe cards
+    function renderKeyframeList() {
+      const container = document.getElementById('keyframeCardList');
+      container.innerHTML = '';
+
+      const activeLayer = AppState.layers.find(l => l.id === AppState.selectedLayerId);
+
+      AppState.keyframePoses.forEach((k, idx) => {
+        const card = document.createElement('div');
+        card.className = 'pose-card';
+        card.innerHTML = `
+          <div class="pose-header">
+            <span class="pose-title">Pose ${idx + 1}: ${k.name}</span>
+            <span class="pose-time">${k.time.toFixed(2)}s</span>
+          </div>
+          <div class="form-group">
+            <label>Path Vector Data (d)</label>
+            <textarea rows="3" data-pose-idx="${idx}">${(activeLayer && activeLayer.poses[idx]) ? activeLayer.poses[idx] : ''}</textarea>
+          </div>
+        `;
+
+        const textarea = card.querySelector('textarea');
+        textarea.onchange = (e) => {
+          if (activeLayer) {
+            activeLayer.poses[idx] = e.target.value.trim();
+            renderStage();
+          }
+        };
+
+        container.appendChild(card);
+      });
+    }
+
+    // Render Stage SVG and interactive handles
+    function renderStage() {
+      const svg = document.getElementById('stageSvg');
+      svg.innerHTML = '';
+
+      // Compute current t (0 to 1) along keyframe poses
+      const progress = AppState.currentTime / AppState.duration;
+      
+      AppState.layers.forEach(layer => {
+        const p0 = parsePathToCubicSegments(layer.poses[0]);
+        const p1 = parsePathToCubicSegments(layer.poses[1] || layer.poses[0]);
+        const p2 = parsePathToCubicSegments(layer.poses[2] || layer.poses[0]);
+
+        let currentD = layer.poses[0];
+
+        if (progress <= 0.5) {
+          const subT = progress / 0.5;
+          const eq = equalizeSegments(p0, p1);
+          currentD = interpolateShapes(eq.a, eq.b, subT);
+        } else {
+          const subT = (progress - 0.5) / 0.5;
+          const eq = equalizeSegments(p1, p2);
+          currentD = interpolateShapes(eq.a, eq.b, subT);
+        }
+
+        const pathEl = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        pathEl.setAttribute('id', `stage-${layer.id}`);
+        pathEl.setAttribute('d', currentD);
+        pathEl.setAttribute('fill', layer.fill);
+        pathEl.setAttribute('stroke', layer.stroke);
+        pathEl.setAttribute('stroke-width', layer.strokeWidth);
+        if (layer.paintOrder) pathEl.setAttribute('paint-order', layer.paintOrder);
+        pathEl.setAttribute('stroke-linejoin', 'round');
+        pathEl.setAttribute('stroke-linecap', 'round');
+        svg.appendChild(pathEl);
+
+        // If selected layer and vertices handles are ON, render interactive points!
+        if (AppState.showVertices && layer.id === AppState.selectedLayerId) {
+          const parsed = parsePathToCubicSegments(currentD);
+          parsed.segments.forEach((seg, sIdx) => {
+            const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            circle.setAttribute('cx', seg.x3);
+            circle.setAttribute('cy', seg.y3);
+            circle.setAttribute('r', '4');
+            circle.setAttribute('class', 'vertex-handle');
+            
+            // Drag vertex functionality
+            let isDragging = false;
+            circle.onmousedown = (e) => {
+              isDragging = true;
+              e.stopPropagation();
+              const onMove = (ev) => {
+                if (!isDragging) return;
+                const rect = svg.getBoundingClientRect();
+                const scaleX = 85 / rect.width;
+                const scaleY = 89 / rect.height;
+                const newX = (ev.clientX - rect.left) * scaleX;
+                const newY = (ev.clientY - rect.top) * scaleY;
+                seg.x3 = newX;
+                seg.y3 = newY;
+                circle.setAttribute('cx', newX);
+                circle.setAttribute('cy', newY);
+
+                // Update layer pose
+                let updatedD = `M ${parsed.startX} ${parsed.startY}`;
+                parsed.segments.forEach(s => {
+                  updatedD += ` C ${s.x1} ${s.y1}, ${s.x2} ${s.y2}, ${s.x3} ${s.y3}`;
+                });
+                updatedD += ' Z';
+                layer.poses[1] = updatedD;
+                pathEl.setAttribute('d', updatedD);
+              };
+              const onUp = () => {
+                isDragging = false;
+                window.removeEventListener('mousemove', onMove);
+                window.removeEventListener('mouseup', onUp);
+                renderKeyframeList();
+              };
+              window.addEventListener('mousemove', onMove);
+              window.addEventListener('mouseup', onUp);
+            };
+
+            svg.appendChild(circle);
+          });
+        }
+      });
+    }
+
+    // Update timeline markers
+    function updateTimelineMarkers() {
+      const track = document.getElementById('markerTrack');
+      track.innerHTML = '';
+      AppState.keyframePoses.forEach(k => {
+        const pct = (k.time / AppState.duration) * 100;
+        const marker = document.createElement('div');
+        marker.className = 'keyframe-marker';
+        marker.style.left = `${pct}%`;
+        track.appendChild(marker);
+      });
+    }
+
+    // ====================================================
+    // TIMELINE ANIMATION LOOP
+    // ====================================================
+    let animFrameId = null;
+    let lastTimestamp = 0;
+    let playDirection = 1;
+
+    function playLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const deltaSec = (timestamp - lastTimestamp) / 1000;
+      lastTimestamp = timestamp;
+
+      if (AppState.isPlaying) {
+        AppState.currentTime += deltaSec * AppState.speed * playDirection;
+
+        if (AppState.currentTime >= AppState.duration) {
+          if (AppState.isPingPong) {
+            AppState.currentTime = AppState.duration;
+            playDirection = -1;
+          } else if (AppState.isLoop) {
+            AppState.currentTime = 0;
+          } else {
+            AppState.currentTime = AppState.duration;
+            AppState.isPlaying = false;
+            document.getElementById('btnPlayPause').innerHTML = '▶ Play';
+          }
+        } else if (AppState.currentTime <= 0 && playDirection === -1) {
+          AppState.currentTime = 0;
+          playDirection = 1;
+        }
+
+        const sliderVal = (AppState.currentTime / AppState.duration) * 1000;
+        document.getElementById('timelineScrubber').value = sliderVal;
+        document.getElementById('timecode').textContent = `${AppState.currentTime.toFixed(2)}s / ${AppState.duration.toFixed(2)}s`;
+        renderStage();
+      }
+
+      animFrameId = requestAnimationFrame(playLoop);
+    }
+    animFrameId = requestAnimationFrame(playLoop);
+
+    // ====================================================
+    // EVENT LISTENERS & USER CONTROLS
+    // ====================================================
+    document.getElementById('timelineScrubber').oninput = (e) => {
+      const val = parseFloat(e.target.value);
+      AppState.currentTime = (val / 1000) * AppState.duration;
+      document.getElementById('timecode').textContent = `${AppState.currentTime.toFixed(2)}s / ${AppState.duration.toFixed(2)}s`;
+      renderStage();
+    };
+
+    document.getElementById('btnPlayPause').onclick = () => {
+      AppState.isPlaying = !AppState.isPlaying;
+      document.getElementById('btnPlayPause').innerHTML = AppState.isPlaying ? '❚❚ Pause' : '▶ Play';
+      if (AppState.isPlaying && AppState.currentTime >= AppState.duration) {
+        AppState.currentTime = 0;
+      }
+    };
+
+    document.getElementById('btnLoopToggle').onclick = (e) => {
+      AppState.isLoop = !AppState.isLoop;
+      e.target.className = AppState.isLoop ? 'btn-active' : '';
+      e.target.textContent = `🔁 Loop: ${AppState.isLoop ? 'ON' : 'OFF'}`;
+    };
+
+    document.getElementById('btnPingPongToggle').onclick = (e) => {
+      AppState.isPingPong = !AppState.isPingPong;
+      e.target.className = AppState.isPingPong ? 'btn-active' : '';
+      e.target.textContent = `⇄ Ping-Pong: ${AppState.isPingPong ? 'ON' : 'OFF'}`;
+    };
+
+    document.getElementById('speedSelect').onchange = (e) => {
+      AppState.speed = parseFloat(e.target.value);
+    };
+
+    document.getElementById('btnToggleVertices').onclick = (e) => {
+      AppState.showVertices = !AppState.showVertices;
+      e.target.className = AppState.showVertices ? 'btn-active' : '';
+      renderStage();
+    };
+
+    // Zoom controls
+    document.getElementById('btnZoomIn').onclick = () => {
+      AppState.zoom = Math.min(3, AppState.zoom + 0.25);
+      applyZoom();
+    };
+    document.getElementById('btnZoomOut').onclick = () => {
+      AppState.zoom = Math.max(0.5, AppState.zoom - 0.25);
+      applyZoom();
+    };
+    document.getElementById('btnZoomReset').onclick = () => {
+      AppState.zoom = 1;
+      applyZoom();
+    };
+    function applyZoom() {
+      document.getElementById('stageCanvasWrap').style.transform = `scale(${AppState.zoom})`;
+      document.getElementById('zoomLevel').textContent = `${Math.round(AppState.zoom * 100)}%`;
+    }
+
+    // Load Default Love.svg
+    document.getElementById('btnLoadLove').onclick = () => {
+      loadSvgString(DEFAULT_LOVE_SVG);
+    };
+
+    // Paste Modal Controls
+    const pasteModal = document.getElementById('pasteModal');
+    document.getElementById('btnPasteSvg').onclick = () => {
+      pasteModal.classList.add('active');
+    };
+    document.getElementById('btnClosePasteModal').onclick = () => pasteModal.classList.remove('active');
+    document.getElementById('btnCancelPaste').onclick = () => pasteModal.classList.remove('active');
+    document.getElementById('btnImportPaste').onclick = () => {
+      const raw = document.getElementById('svgPasteTextarea').value;
+      if (raw) {
+        const clean = sanitizeFigmaSvg(raw);
+        loadSvgString(clean);
+        pasteModal.classList.remove('active');
+      }
+    };
+
+    // Export Code Modal Controls
+    const exportModal = document.getElementById('exportModal');
+    document.getElementById('btnExportCode').onclick = () => {
+      exportModal.classList.add('active');
+      showGsapExport();
+    };
+    document.getElementById('btnCloseExportModal').onclick = () => exportModal.classList.remove('active');
+
+    function showGsapExport() {
+      const bodyLayer = AppState.layers.find(l => l.id === 'body-path') || AppState.layers[0];
+      const code = `
+// ====================================================
+// GSAP ICON MORPH ANIMATION (Ready for card-buttons.js)
+// Triggered on hover/focus of Love button (sqC)
+// ====================================================
+function playLoveIconMorph(targetSvgElement) {
+  const path = targetSvgElement.querySelector('#${bodyLayer.id}');
+  if (!path) return;
+
+  const tl = gsap.timeline({ repeat: -1, yoyo: true });
+  tl.to(path, {
+    attr: { d: "${bodyLayer.poses[1] || bodyLayer.poses[0]}" },
+    duration: ${AppState.duration},
+    ease: "${AppState.easing}"
+  });
+  return tl;
+}
+      `.trim();
+      document.getElementById('exportCodeBlock').textContent = code;
+    }
+
+    document.getElementById('tabGsap').onclick = (e) => {
+      document.querySelectorAll('#exportModal button').forEach(b => b.classList.remove('btn-active'));
+      e.target.classList.add('btn-active');
+      showGsapExport();
+    };
+
+    document.getElementById('tabPureJs').onclick = (e) => {
+      document.querySelectorAll('#exportModal button').forEach(b => b.classList.remove('btn-active'));
+      e.target.classList.add('btn-active');
+      const bodyLayer = AppState.layers.find(l => l.id === 'body-path') || AppState.layers[0];
+      const code = `
+// ====================================================
+// ZERO-DEPENDENCY VECTOR MORPH INTERPOLATOR
+// ====================================================
+const poseA = "${bodyLayer.poses[0]}";
+const poseB = "${bodyLayer.poses[1] || bodyLayer.poses[0]}";
+
+function morphPath(pathElement, t) {
+  // Linear or cubic bezier interpolation at parameter t (0.0 to 1.0)
+  const d = interpolateShapes(equalizedA, equalizedB, t);
+  pathElement.setAttribute('d', d);
+}
+      `.trim();
+      document.getElementById('exportCodeBlock').textContent = code;
+    };
+
+    document.getElementById('tabCleanSvg').onclick = (e) => {
+      document.querySelectorAll('#exportModal button').forEach(b => b.classList.remove('btn-active'));
+      e.target.classList.add('btn-active');
+      let svgMarkup = `<svg width="85" height="89" viewBox="0 0 85 89" fill="none" xmlns="http://www.w3.org/2000/svg">\n`;
+      AppState.layers.forEach(l => {
+        svgMarkup += `  <path id="${l.id}" d="${l.poses[0]}" fill="${l.fill}" stroke="${l.stroke}" stroke-width="${l.strokeWidth}" paint-order="${l.paintOrder}" stroke-linejoin="round" stroke-linecap="round"/>\n`;
+      });
+      svgMarkup += `</svg>`;
+      document.getElementById('exportCodeBlock').textContent = svgMarkup;
+    };
+
+    document.getElementById('btnCopyExport').onclick = () => {
+      const code = document.getElementById('exportCodeBlock').textContent;
+      navigator.clipboard.writeText(code).then(() => {
+        const btn = document.getElementById('btnCopyExport');
+        const orig = btn.innerHTML;
+        btn.innerHTML = '✓ Copied to Clipboard!';
+        setTimeout(() => { btn.innerHTML = orig; }, 1500);
+      });
+    };
+
+    // Load initial default Love.svg on boot
+    loadSvgString(DEFAULT_LOVE_SVG);
+  </script>
+</body>
+</html>
+
