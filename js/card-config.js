@@ -368,7 +368,7 @@ const buttonProximityProps = {
   fullSizeDistance: 15,  // Pixel distance where button reaches full size in gradual mode
   instantIcon: true,     // true = icon appears instantly at 100% solid opacity (no ghosting)
   // false = gradual opacity fade-in
-  growthMode: 'tween', // 'tween' = button smoothly springs to max scale when in range
+  growthMode: 'gradual', // 'tween' = button smoothly springs to max scale when in range
   // 'gradual' = button scales continuously with distance
   iconAppearPercent: 0.5,// What percentage of size growth (0.0 to 1.0, e.g. 0.5 = 50% size) the icon pops in and starts animating
   maxScale: 5            // Full scale target
