@@ -59,43 +59,47 @@
       const cw = cardProps.width;
       const ch = cardProps.height;
 
-      let cardCorners = [];
-      const foldTopY = ch - state.clipY;
-      const foldLeftX = cw - state.clipX;
+      const clipKey = `${state.clipX}|${state.clipY}|${cw}|${ch}`;
+      if (elements._lastClipKey !== clipKey) {
+        elements._lastClipKey = clipKey;
+        let cardCorners = [];
+        const foldTopY = ch - state.clipY;
+        const foldLeftX = cw - state.clipX;
 
-      // Mathematical slope of the fold line (prevent divide by zero)
-      const m = state.clipX === 0 ? -1 : state.clipY / -state.clipX;
+        // Mathematical slope of the fold line (prevent divide by zero)
+        const m = state.clipX === 0 ? -1 : state.clipY / -state.clipX;
 
-      // Calculate where the fold line intersects the top (y=0) and left (x=0) axes
-      const intersectX = m === 0 ? cw : cw - foldTopY / m;
-      const intersectY = foldTopY - m * cw;
+        // Calculate where the fold line intersects the top (y=0) and left (x=0) axes
+        const intersectX = m === 0 ? cw : cw - foldTopY / m;
+        const intersectY = foldTopY - m * cw;
 
-      // If the peel has completely crossed the top-left corner, the card is fully peeled away!
-      if (intersectX <= 0 && intersectY <= 0) {
-        cardCorners = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }]; // Zero area polygon
-      } else {
-        cardCorners.push({ x: 0, y: 0 }); // Top-Left
-
-        // Top Edge / Right Edge logic
-        if (foldTopY < 0) {
-          cardCorners.push({ x: Math.max(0, intersectX), y: 0 });
+        // If the peel has completely crossed the top-left corner, the card is fully peeled away!
+        if (intersectX <= 0 && intersectY <= 0) {
+          cardCorners = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }]; // Zero area polygon
         } else {
-          cardCorners.push({ x: cw, y: 0 });
-          cardCorners.push({ x: cw, y: foldTopY });
+          cardCorners.push({ x: 0, y: 0 }); // Top-Left
+
+          // Top Edge / Right Edge logic
+          if (foldTopY < 0) {
+            cardCorners.push({ x: Math.max(0, intersectX), y: 0 });
+          } else {
+            cardCorners.push({ x: cw, y: 0 });
+            cardCorners.push({ x: cw, y: foldTopY });
+          }
+
+          // Bottom Edge / Left Edge logic
+          if (foldLeftX < 0) {
+            cardCorners.push({ x: 0, y: Math.max(0, Math.min(ch, intersectY)) });
+          } else {
+            cardCorners.push({ x: foldLeftX, y: ch });
+            cardCorners.push({ x: 0, y: ch });
+          }
         }
 
-        // Bottom Edge / Left Edge logic
-        if (foldLeftX < 0) {
-          cardCorners.push({ x: 0, y: Math.max(0, Math.min(ch, intersectY)) });
-        } else {
-          cardCorners.push({ x: foldLeftX, y: ch });
-          cardCorners.push({ x: 0, y: ch });
-        }
+        const dCard = getWobblyPolygon(cardCorners, cardProps.freq, cardProps.amp, cardProps.smoothness, 0);
+        bgPath.setAttribute('d', dCard);
+        clipPath.setAttribute('d', dCard);
       }
-
-      const dCard = getWobblyPolygon(cardCorners, cardProps.freq, cardProps.amp, cardProps.smoothness, 0);
-      bgPath.setAttribute('d', dCard);
-      clipPath.setAttribute('d', dCard);
 
       // DRAW THE WHITE 7-POINT FLAP
       const triCorners = [

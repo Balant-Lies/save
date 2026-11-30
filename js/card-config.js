@@ -13,7 +13,8 @@ const strokeProps = {
   innerPeel: 1,       // Black outline on front of the peel triangle
   innerPeelOuter: 5,  // White outline behind the black outline (slightly larger)
   buttons: 0,         // Crisp white outline on action buttons sqA, sqB, sqC (0 = borderless, 1, etc.)
-  wobble: true        // true = organic wobbly curves, false = straight geometric lines
+  wobble: true,       // true = organic wobbly curves, false = straight geometric lines
+  wobbleMobile: false  // Set false to turn off wavy polygon curves on mobile (<= 768px)
 };
 
 // Legacy outline mode control (kept for backward compatibility)
@@ -72,7 +73,7 @@ const summaryProps = {
   x: 0,           // Nudge left (-) or right (+)
   y: 0,           // Nudge up (-) or down (+)
   rotation: 0,    // Rotation in degrees around icon center
-  clip: false,     // Clip inside button diamond boundary (true / false)
+  clip: true,     // Clip inside button diamond boundary (true / false)
   colors: {
     default: {
       flap: '#282828ff',    // Corner flap when unselected
@@ -103,7 +104,7 @@ const loveProps = {
   x: -3,            // Nudge left (-) or right (+) inside diamond
   y: 0,            // Nudge up (-) or down (+) inside diamond
   rotation: 140,     // Rotation in degrees around icon center
-  clip: false,     // Clip inside button diamond boundary (false allows natural silhouette)
+  clip: true,     // Clip inside button diamond boundary (false allows natural silhouette)
   width: 12,       // Bounding box width inside diamond (SVG units)
   height: 12.5,    // Bounding box height inside diamond (115x120 aspect ratio)
   flame: {

@@ -11,7 +11,10 @@ function generateWobblyPolygon(corners, freq, amp, segmentLen, seedOffset = 0, f
 
   // Check if wobble is disabled in CardConfig.strokeProps or via legacy LINE_MODE
   const config = (typeof CardConfig !== 'undefined') ? CardConfig : {};
-  const isStraight = (config.strokeProps && config.strokeProps.wobble === false) ||
+  const sp = config.strokeProps || (typeof window !== 'undefined' ? window.strokeProps : null) || {};
+  const isMobile = typeof window !== 'undefined' && typeof window.innerWidth === 'number' && window.innerWidth <= 768;
+  const isStraight = (sp.wobble === false) ||
+                     (isMobile && sp.wobbleMobile === false) ||
                      (config.LINE_MODE === 1) ||
                      forceStraight;
 
