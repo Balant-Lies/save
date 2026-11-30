@@ -72,7 +72,7 @@ const summaryProps = {
   x: 0,           // Nudge left (-) or right (+)
   y: 0,           // Nudge up (-) or down (+)
   rotation: 0,    // Rotation in degrees around icon center
-  clip: true,     // Clip inside button diamond boundary (true / false)
+  clip: false,     // Clip inside button diamond boundary (true / false)
   colors: {
     default: {
       flap: '#282828ff',    // Corner flap when unselected
@@ -103,7 +103,7 @@ const loveProps = {
   x: -3,            // Nudge left (-) or right (+) inside diamond
   y: 0,            // Nudge up (-) or down (+) inside diamond
   rotation: 140,     // Rotation in degrees around icon center
-  clip: true,     // Clip inside button diamond boundary (false allows natural silhouette)
+  clip: false,     // Clip inside button diamond boundary (false allows natural silhouette)
   width: 12,       // Bounding box width inside diamond (SVG units)
   height: 12.5,    // Bounding box height inside diamond (115x120 aspect ratio)
   flame: {
