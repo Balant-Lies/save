@@ -188,6 +188,18 @@
     return d + ' Z';
   }
 
+  function getNormalizedMorphD(fromPts, toPts, t) {
+    let d = '';
+    for (let i = 0; i < fromPts.length; i++) {
+      const x = fromPts[i].x + (toPts[i].x - fromPts[i].x) * t;
+      const y = fromPts[i].y + (toPts[i].y - fromPts[i].y) * t;
+      const u = (x + 175.5) / 351;
+      const v = (y + 78.2) / 156.4;
+      d += (i === 0 ? 'M ' : ' L ') + u.toFixed(4) + ' ' + v.toFixed(4);
+    }
+    return d + ' Z';
+  }
+
   const HeroLogo = {
     activeDiamondIndex: 1,
     diamondStates: [],
@@ -282,6 +294,9 @@
       // Mobile controls & per-state scale overrides (Option B):
       const mobileCfg = diamondProps.mobile || {};
       const isMobile = responsiveMultiplier < 1.0 || (typeof window !== 'undefined' && window.innerWidth <= 632);
+      const hasMobileSlots = isMobile && Array.isArray(mobileCfg.slots) && mobileCfg.slots.length > 0;
+      const activeSlots = hasMobileSlots ? mobileCfg.slots : slots;
+      const slotMultiplier = hasMobileSlots ? 1.0 : responsiveMultiplier;
       const buttonScale = isMobile ? (mobileCfg.scale !== undefined ? mobileCfg.scale : (diamondProps.mobileScaleMultiplier !== undefined ? diamondProps.mobileScaleMultiplier : 0.85)) : 1.0;
 
       // Per-state overrides on mobile:
@@ -313,7 +328,7 @@
         if (item.classList) item.classList.toggle('is-active', isActive);
         item.style.transform = `translate(-50%, 50%) scale(${buttonScale})`;
 
-        const slot = slots[i] || { x: (i - 1) * 160, y: 0 };
+        const slot = activeSlots[i] || { x: (i - 1) * 160, y: 0 };
         let effectiveX = slot.x;
 
         // Dynamic Sibling Push (if enabled):
@@ -330,7 +345,7 @@
           }
         }
 
-        const scaledX = Math.round(effectiveX * responsiveMultiplier);
+        const scaledX = Math.round(effectiveX * slotMultiplier);
         const slotY = slot.y || 0;
 
         const flapRespScale = Math.max(0.8, responsiveMultiplier);
@@ -349,6 +364,7 @@
 
         const flap = item.querySelector ? item.querySelector('.hero-diamond-flap') : null;
         const morphPath = item.querySelector ? item.querySelector('.hero-diamond-morph-path') : null;
+        const flapClipPath = item.querySelector ? item.querySelector('.hero-diamond-clip-path') : null;
         const normalDiamond = item.querySelector ? item.querySelector('.hero-diamond-normal') : null;
         const clipper = item.querySelector ? item.querySelector('.hero-diamond-clipper') : null;
         const contentGroup = item.querySelector ? item.querySelector('.hero-diamond-content') : null;
@@ -385,7 +401,7 @@
         if (labelEl && !animate) {
           const targetLabelY = isActive ? activeLabelY : restingLabelY;
           if (typeof gsap !== 'undefined') {
-            gsap.set(labelEl, { xPercent: -50, y: targetLabelY });
+            gsap.set(labelEl, { x: 0, xPercent: -50, y: targetLabelY });
           } else {
             labelEl.style.transform = `translate(-50%, ${targetLabelY}px)`;
           }
@@ -427,6 +443,9 @@
               ease: flapEase,
               onUpdate: () => {
                 morphPath.setAttribute('d', getMorphD(DIAMOND_RESTING_POINTS, TARGET_FLAP_POINTS, state.t));
+                if (flapClipPath) {
+                  flapClipPath.setAttribute('d', getNormalizedMorphD(DIAMOND_RESTING_POINTS, TARGET_FLAP_POINTS, state.t));
+                }
               }
             });
           }
@@ -666,6 +685,9 @@
           if (morphPath) {
             morphPath.setAttribute('d', getMorphD(DIAMOND_RESTING_POINTS, TARGET_FLAP_POINTS, targetT));
           }
+          if (flapClipPath) {
+            flapClipPath.setAttribute('d', getNormalizedMorphD(DIAMOND_RESTING_POINTS, TARGET_FLAP_POINTS, targetT));
+          }
           if (clipper) {
             clipper.style.clipPath = isActive ? activeClipPath : 'none';
           }
@@ -689,7 +711,7 @@
           if (labelEl) {
             const targetLabelY = isActive ? activeLabelY : restingLabelY;
             if (typeof gsap !== 'undefined') {
-              gsap.set(labelEl, { xPercent: -50, y: targetLabelY });
+              gsap.set(labelEl, { x: 0, xPercent: -50, y: targetLabelY });
             } else {
               labelEl.style.transform = `translate(-50%, ${targetLabelY}px)`;
             }
@@ -814,13 +836,24 @@
 
       const userScale = cfg.scale !== undefined ? cfg.scale : 1.0;
       const effectiveScale = userScale * responsiveMultiplier;
+      const baseHeight = cfg.height !== undefined ? cfg.height : 96;
+      const svg = document.getElementById('heroLogoSvg');
       const x = cfg.x !== undefined ? cfg.x : 0;
       const y = cfg.y !== undefined ? cfg.y : 0;
       const rotation = cfg.rotation !== undefined ? cfg.rotation : 0;
       const opacity = cfg.opacity !== undefined ? cfg.opacity : 1.0;
 
-      targetEl.style.transform = `translate(${x}px, ${y}px) scale(${effectiveScale}) rotate(${rotation}deg)`;
-      targetEl.style.opacity = opacity;
+      // Decouple logo scale from #heroTextWrap so text stays at native font size on mobile & desktop
+      if (svg && typeof baseHeight === 'number') {
+        svg.style.height = `${Math.round(baseHeight * effectiveScale)}px`;
+      }
+      if (heroGroup) {
+        heroGroup.style.transform = `translate(${x}px, ${y}px) rotate(${rotation}deg)`;
+        heroGroup.style.opacity = opacity;
+      } else if (wrap) {
+        wrap.style.transform = `translate(${x}px, ${y}px) rotate(${rotation}deg)`;
+        wrap.style.opacity = opacity;
+      }
 
       // Update diamond responsive slot positions
       this.setActiveDiamond(this.activeDiamondIndex !== undefined ? this.activeDiamondIndex : 1, false);
@@ -834,6 +867,17 @@
       const fills = document.querySelectorAll('.hero-logo-fill');
 
       if (!svg) return;
+
+      // 0. Hero Section Height Controls (PC & Mobile)
+      const rootStyle = (typeof document !== 'undefined' && document.documentElement && document.documentElement.style) ? document.documentElement.style : null;
+      if (rootStyle) {
+        if (cfg.sectionHeight !== undefined) {
+          rootStyle.setProperty('--hero-height', typeof cfg.sectionHeight === 'number' ? `${cfg.sectionHeight}px` : cfg.sectionHeight);
+        }
+        if (cfg.sectionHeightMobile !== undefined) {
+          rootStyle.setProperty('--hero-height-mobile', typeof cfg.sectionHeightMobile === 'number' ? `${cfg.sectionHeightMobile}px` : cfg.sectionHeightMobile);
+        }
+      }
 
       // 1. Dimensions & Sizing
       const height = cfg.height !== undefined ? cfg.height : 96;
@@ -1009,7 +1053,7 @@
             if (labelCfg.textTransform) lbl.style.textTransform = labelCfg.textTransform;
             const targetY = isAct ? activeLabelY : restingLabelY;
             if (typeof gsap !== 'undefined') {
-              gsap.set(lbl, { xPercent: -50, y: targetY });
+              gsap.set(lbl, { x: 0, xPercent: -50, y: targetY });
             } else {
               lbl.style.transform = `translate(-50%, ${targetY}px)`;
             }

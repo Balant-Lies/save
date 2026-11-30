@@ -63,86 +63,107 @@
           <!-- 1. DIAMOND FLAP (Behind shape: morphs & expands) -->
           <div class="hero-diamond-flap">
             <svg viewBox="-175.5 -78.2 351 156.4" preserveAspectRatio="none" class="hero-diamond-morph-svg">
+              <defs>
+                <clipPath id="hero-flap-clip-0" clipPathUnits="objectBoundingBox">
+                  <path class="hero-diamond-clip-path" />
+                </clipPath>
+              </defs>
               <path class="hero-diamond-morph-path" fill="white" />
             </svg>
-            <div class="hero-diamond-content-clipper">
-              <span class="hero-diamond-content">ABOUT</span>
+              <div class="hero-diamond-flap-content-mask" style="clip-path: url(#hero-flap-clip-0);">
+                <div class="hero-diamond-content-clipper">
+                  <span class="hero-diamond-content">ABOUT</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. DIAMOND (Above shape: drops down & clips out at line) -->
+            <div class="hero-diamond-clipper">
+              <div class="hero-diamond-normal">
+                <svg viewBox="-8 -8 16 16" class="hero-diamond-normal-svg">
+                  <polygon class="hero-diamond-outer" points="0,-8 8,0 0,8 -8,0" />
+                  <polygon class="hero-diamond-inner" points="0,-8 8,0 0,8 -8,0" />
+                </svg>
+              </div>
+            </div>
+
+            <!-- 3. BUTTON LABEL (Departure Mono below buttons in inactive state) -->
+            <div class="hero-diamond-label-clipper">
+              <span class="hero-diamond-label">01</span>
             </div>
           </div>
 
-          <!-- 2. DIAMOND (Above shape: drops down & clips out at line) -->
-          <div class="hero-diamond-clipper">
-            <div class="hero-diamond-normal">
-              <svg viewBox="-8 -8 16 16" class="hero-diamond-normal-svg">
-                <polygon class="hero-diamond-outer" points="0,-8 8,0 0,8 -8,0" />
-                <polygon class="hero-diamond-inner" points="0,-8 8,0 0,8 -8,0" />
+          <!-- DIAMOND 1 (PAGE 2 - ACTIVE BY DEFAULT) -->
+          <div class="hero-diamond is-active" data-diamond="1">
+            <!-- 1. DIAMOND FLAP (Behind shape: morphs & expands) -->
+            <div class="hero-diamond-flap">
+              <svg viewBox="-175.5 -78.2 351 156.4" preserveAspectRatio="none" class="hero-diamond-morph-svg">
+                <defs>
+                  <clipPath id="hero-flap-clip-1" clipPathUnits="objectBoundingBox">
+                    <path class="hero-diamond-clip-path" />
+                  </clipPath>
+                </defs>
+                <path class="hero-diamond-morph-path" fill="white" />
               </svg>
+                <div class="hero-diamond-flap-content-mask" style="clip-path: url(#hero-flap-clip-1);">
+                  <div class="hero-diamond-content-clipper">
+                    <span class="hero-diamond-content">WORK</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 2. DIAMOND (Above shape: drops down & clips out at line) -->
+              <div class="hero-diamond-clipper">
+                <div class="hero-diamond-normal">
+                  <svg viewBox="-8 -8 16 16" class="hero-diamond-normal-svg">
+                    <polygon class="hero-diamond-outer" points="0,-8 8,0 0,8 -8,0" />
+                    <polygon class="hero-diamond-inner" points="0,-8 8,0 0,8 -8,0" />
+                  </svg>
+                </div>
+              </div>
+
+              <!-- 3. BUTTON LABEL (Departure Mono below buttons in inactive state) -->
+              <div class="hero-diamond-label-clipper">
+                <span class="hero-diamond-label">02</span>
+              </div>
+            </div>
+
+            <!-- DIAMOND 2 (PAGE 3) -->
+            <div class="hero-diamond" data-diamond="2">
+              <!-- 1. DIAMOND FLAP (Behind shape: morphs & expands) -->
+              <div class="hero-diamond-flap">
+                <svg viewBox="-175.5 -78.2 351 156.4" preserveAspectRatio="none" class="hero-diamond-morph-svg">
+                  <defs>
+                    <clipPath id="hero-flap-clip-2" clipPathUnits="objectBoundingBox">
+                      <path class="hero-diamond-clip-path" />
+                    </clipPath>
+                  </defs>
+                  <path class="hero-diamond-morph-path" fill="white" />
+                </svg>
+                  <div class="hero-diamond-flap-content-mask" style="clip-path: url(#hero-flap-clip-2);">
+                    <div class="hero-diamond-content-clipper">
+                      <span class="hero-diamond-content">CONTACT</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 2. DIAMOND (Above shape: drops down & clips out at line) -->
+                <div class="hero-diamond-clipper">
+                  <div class="hero-diamond-normal">
+                    <svg viewBox="-8 -8 16 16" class="hero-diamond-normal-svg">
+                      <polygon class="hero-diamond-outer" points="0,-8 8,0 0,8 -8,0" />
+                      <polygon class="hero-diamond-inner" points="0,-8 8,0 0,8 -8,0" />
+                    </svg>
+                  </div>
+                </div>
+
+                <!-- 3. BUTTON LABEL (Departure Mono below buttons in inactive state) -->
+                <div class="hero-diamond-label-clipper">
+                  <span class="hero-diamond-label">03</span>
+                </div>
+              </div>
             </div>
           </div>
-
-          <!-- 3. BUTTON LABEL (Departure Mono below buttons in inactive state) -->
-          <div class="hero-diamond-label-clipper">
-            <span class="hero-diamond-label">01</span>
-          </div>
-        </div>
-
-        <!-- DIAMOND 1 (PAGE 2 - ACTIVE BY DEFAULT) -->
-        <div class="hero-diamond is-active" data-diamond="1">
-          <!-- 1. DIAMOND FLAP (Behind shape: morphs & expands) -->
-          <div class="hero-diamond-flap">
-            <svg viewBox="-175.5 -78.2 351 156.4" preserveAspectRatio="none" class="hero-diamond-morph-svg">
-              <path class="hero-diamond-morph-path" fill="white" />
-            </svg>
-            <div class="hero-diamond-content-clipper">
-              <span class="hero-diamond-content">WORK</span>
-            </div>
-          </div>
-
-          <!-- 2. DIAMOND (Above shape: drops down & clips out at line) -->
-          <div class="hero-diamond-clipper">
-            <div class="hero-diamond-normal">
-              <svg viewBox="-8 -8 16 16" class="hero-diamond-normal-svg">
-                <polygon class="hero-diamond-outer" points="0,-8 8,0 0,8 -8,0" />
-                <polygon class="hero-diamond-inner" points="0,-8 8,0 0,8 -8,0" />
-              </svg>
-            </div>
-          </div>
-
-          <!-- 3. BUTTON LABEL (Departure Mono below buttons in inactive state) -->
-          <div class="hero-diamond-label-clipper">
-            <span class="hero-diamond-label">02</span>
-          </div>
-        </div>
-
-        <!-- DIAMOND 2 (PAGE 3) -->
-        <div class="hero-diamond" data-diamond="2">
-          <!-- 1. DIAMOND FLAP (Behind shape: morphs & expands) -->
-          <div class="hero-diamond-flap">
-            <svg viewBox="-175.5 -78.2 351 156.4" preserveAspectRatio="none" class="hero-diamond-morph-svg">
-              <path class="hero-diamond-morph-path" fill="white" />
-            </svg>
-            <div class="hero-diamond-content-clipper">
-              <span class="hero-diamond-content">CONTACT</span>
-            </div>
-          </div>
-
-          <!-- 2. DIAMOND (Above shape: drops down & clips out at line) -->
-          <div class="hero-diamond-clipper">
-            <div class="hero-diamond-normal">
-              <svg viewBox="-8 -8 16 16" class="hero-diamond-normal-svg">
-                <polygon class="hero-diamond-outer" points="0,-8 8,0 0,8 -8,0" />
-                <polygon class="hero-diamond-inner" points="0,-8 8,0 0,8 -8,0" />
-              </svg>
-            </div>
-          </div>
-
-          <!-- 3. BUTTON LABEL (Departure Mono below buttons in inactive state) -->
-          <div class="hero-diamond-label-clipper">
-            <span class="hero-diamond-label">03</span>
-          </div>
-        </div>
-      </div>
-    </div>
   </section>
 
   <main class="grid">
@@ -355,6 +376,7 @@
       <span class="hero-top-diamond-label" data-top-label="0">About</span>
       <span class="hero-top-diamond-label" data-top-label="1">Work</span>
       <span class="hero-top-diamond-label" data-top-label="2">Contact</span>
+      <span class="hero-top-active-title" id="heroTopActiveTitle">Work</span>
     </div>
     <div class="hero-top-diamonds-wrap" id="heroTopDiamondsWrap">
       <div class="hero-top-diamond" data-top-diamond="0">

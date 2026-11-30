@@ -8,7 +8,9 @@ const heroLogoProps = {
   // ----------------------------------------------------
   // 1. SIZING & PLACEMENT INSIDE HERO RECTANGLE
   // ----------------------------------------------------
-  height: 96,           // Base height in pixels (SVG aspect ratio ~0.95 is preserved)
+  sectionHeight: 225,        // Hero black rectangle height on PC / desktop (>= 768px) in px
+  sectionHeightMobile: 225,  // Hero black rectangle height on mobile (< 768px) in px
+  height: 96,           // Base logo height in pixels (SVG aspect ratio ~0.95 is preserved)
   scale: 1.8,           // Fine scale multiplier (e.g. 0.8, 1.0, 1.2)
   x: 0,                 // Horizontal offset (+ right, - left)
   y: 0,                 // Vertical offset (+ down, - up)
@@ -89,9 +91,9 @@ const heroLogoProps = {
   textProps: {
     enabled: true,            // Toggle text visibility on/off
     text: 'Balant L.',  // Text string to display below the icon
-    fontSize: 8,             // Font size in px (Departure Mono)
+    fontSize: 12,            // Normal font size in px (Departure Mono, decoupled from logo scale)
     color: '#ffffff',         // Text color
-    gap: -10,                  // Distance between icon and text in px
+    gap: -4,                  // Distance between icon and text in px
     letterSpacing: '0.08em',  // Monospace tracking
     textTransform: 'uppercase', // 'none' | 'uppercase' | 'lowercase'
     opacity: 1             // Text opacity (0.0 to 1.0)
@@ -214,7 +216,13 @@ const heroLogoProps = {
     // ----------------------------------------------------
     // Controls for all bottom buttons & labels on mobile screens (< 632px)
     mobile: {
-      scale: 0.85,               // Master scale multiplier for all button states on mobile
+      scale: 1.0,                // Master scale multiplier for all button states on mobile (1.0 = normal label size)
+      // Mobile-specific button slot positions (exact px from center; set to undefined to auto-scale desktop slots):
+      slots: [
+        { x: -125, y: 0 },       // Mobile Diamond 0 ("About")
+        { x: -35, y: 0 },        // Mobile Diamond 1 ("Work")
+        { x: 125, y: 0 }         // Mobile Diamond 2 ("Contact")
+      ],
       // Optional per-state granular overrides (set to null/undefined to inherit master scale):
       diamondSize: undefined,    // Custom resting diamond size in px on mobile (e.g. 24)
       flapScale: undefined,      // Custom flap scale multiplier on mobile (e.g. 0.85)
@@ -250,7 +258,7 @@ const heroLogoProps = {
   // ----------------------------------------------------
   waveProps: {
     enabled: true,               // Toggle liquid-bridge drag selector on/off
-    fill: '#ffffff',             // Wave fill color (matches white page liquid below)
+    fill: '#ffffffff',             // Wave fill color (matches white page liquid below)
     svgHeight: 64,               // Height of wave canvas inside bottom of hero (px)
     restingLift: 0,              // Resting height at bottom edge when idle (0 = flush)
     dragLift: 24,                // Low ball/wave peek height at bottom edge when dragging (px)
@@ -279,18 +287,36 @@ const heroLogoProps = {
     // Mobile Off-Screen Top-Edge Dock (when scrolled past Hero on mobile)
     mobileTopDock: {
       enabled: true,             // Enable top-edge peeking wave + diamonds when hero is off-screen
-      dragLift: 36,              // How low the top-dock wave hangs down by default during drag (px)
+      dragLift: 40,              // How low the top-dock wave hangs down by default during drag (px)
       maxExtraLift: 14,          // Extra downward pull cap when dragging finger down (px)
       pullRatio: 0.05,           // Damped downward pull ratio (100px down = +5px)
-      retractSpeed: 0.06,        // How fast the top-dock wave retracts back up into the top edge
+      crestRadius: 40,           // Top-dock wave crest width/roundness during drag (px)
+      baseHalfWidth: 102,        // Top-dock wave base meniscus half-width during drag (px)
+      retractSpeed: 0.16,        // How fast the top-dock wave retracts back up into the top edge (ease-out)
       scale: 1.0,                // Scale multiplier for top-dock diamonds & labels
       spread: 1.25,              // Horizontal spread multiplier on top edge (> 1 spreads them wider)
       diamondSize: undefined,    // Optional custom diamond size in px (inherits mobile/resting size if undefined)
       focusScale: undefined,     // Optional custom focused diamond scale (inherits mobile/focusScale if undefined)
       focusDuration: 0.16,       // Smooth shrink/focus transition duration in seconds
-      focusEase: 'back.out',     // Focus transition ease curve
-      selectHoldMs: 240,         // How long the selected full-size black diamond stays back before retracting (ms)
-      selectScaleDuration: 0.18, // Duration for selected diamond to expand back to full size 1.0 (seconds)
+      focusEase: 'power2.out',     // Focus transition ease curve
+      selectHoldMs: 280,         // Stage 3: How long the selected Bebas title & halo hold before retracting (ms)
+      selectScaleDuration: 0.18, // Stage 3: Duration for diamond exit & Bebas title rise (seconds)
+      selectShrinkDuration: 0.08,// Stage 3: Initial gentle tuck-in before bubble blooms (seconds)
+      selectShrinkLift: 30,      // Stage 3: Gentle shrink dip depth before swelling to selectLift (px)
+      selectWaveDuration: 0.20,  // Stage 3: Duration for wave bubble to swell around title (seconds)
+      selectWaveEase: 'power3.out', // Stage 3: Smooth fluid bloom after the gentle tuck-in
+      selectBebasEase: 'power3.out', // Stage 3: Bebas title overshoots slightly upward before settling
+      otherRetractDuration: 0.20, // Stage 3: Duration for non-selected diamonds to exit up first (seconds)
+      otherRetractEase: 'back.in(1.4)', // Stage 3: Non-selected diamonds dip slightly then zip up first
+      retractDuration: 0.26,     // Stage 3 exit: Smooth ease-out time for wave to flatten into top edge (seconds)
+      retractEase: 'power3.out', // Stage 3 exit: Ease-out curve as wave flattens into straight line
+      retractCrestRadius: 90,    // Stage 3 exit: Wider crest radius so wave flattens into a straight line as it rises
+      retractBaseHalfWidth: 210, // Stage 3 exit: Wider base spread so wave resolves flat into top edge
+      selectScale: 0.5,          // Stage 3: Diamond scale as it pulls up out of the circle
+      selectOffsetY: -22,        // Stage 3: Diamond pulls UP out of the circle (px)
+      selectLift: 40,            // Stage 3: Deeper wave depth forming a circle around selected title (px)
+      selectCrestRadius: 80,     // Stage 3: Wider crest radius for the bigger circle around selected title (px)
+      selectBaseHalfWidth: 120,  // Stage 3: Wider shoulders around selected title (px)
       innerStrokeColor: '#000000', // Black outline along the white wave (matches peel/diamonds)
       innerStrokeWidth: 1.5,     // Black outline thickness in px
       outerStrokeColor: '#ffffff', // White outer outline around black outline
@@ -300,7 +326,12 @@ const heroLogoProps = {
       waveOffsetY: -6,           // Vertical wave position (negative = higher up so extremes clip above screen)
       focusOffsetY: 5,           // Extra downward/focus nudge when wave center focuses a diamond (px)
       labelY: 20,                // Label Y distance below top edge (px, revealed only when wave passes over it)
-      labelFocusY: 16            // Label Y distance when focused (px)
+      labelFocusY: 16,           // Label Y distance when focused (px)
+      labelSelectY: -22,         // Stage 3: Mono label pulls UP out of the way with the diamond (px)
+      labelSelectScale: 1.0,     // Stage 3: Keep mono label unscaled
+      selectBebasFontSize: 24,   // Stage 3: Bebas Neue active title font size (px)
+      selectBebasStartY: 72,     // Stage 3: Bebas Neue starting Y below wave edge before rising in (px)
+      selectBebasY: 5           // Stage 3: Bebas Neue resting Y inside the Stage 3 wave circle (px)
     }
   }
 };
