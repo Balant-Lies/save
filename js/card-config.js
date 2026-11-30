@@ -68,7 +68,7 @@ const eyeProps = {
 // ----------------------------------------------------
 const summaryProps = {
   animate: true,        // Master toggle for Magic (summary) icon animation (true / false)
-  animateMobile: false,  // Set false to disable Magic icon animation on mobile (<= 768px)
+  animateMobile: true,  // Set false to disable Magic icon animation on mobile (<= 768px)
   scale: 1,       // Scale multiplier (1 = normal fit, >1 = larger, <1 = smaller)
   x: 0,           // Nudge left (-) or right (+)
   y: 0,           // Nudge up (-) or down (+)
@@ -99,7 +99,7 @@ const summaryProps = {
 // ----------------------------------------------------
 const loveProps = {
   animate: true,        // Master toggle for Love icon + flame animation (true / false)
-  animateMobile: false,  // Set false to disable Love icon + flame animation on mobile (<= 768px)
+  animateMobile: true,  // Set false to disable Love icon + flame animation on mobile (<= 768px)
   scale: 1.2,        // Scale multiplier (1 = normal fit, >1 = larger, <1 = smaller)
   x: -3,            // Nudge left (-) or right (+) inside diamond
   y: 0,            // Nudge up (-) or down (+) inside diamond
