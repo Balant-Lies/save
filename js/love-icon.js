@@ -479,6 +479,9 @@
       if (!refs) return;
       sq._loveVis = { isLocked: false, opacity: 0 };
 
+      if (typeof gsap.killTweensOf === 'function') {
+        gsap.killTweensOf([refs.iconWrapper, refs.leaf, refs.eye, refs.flameOuter, refs.flameInner, refs.hand].filter(Boolean));
+      }
       gsap.set(refs.iconWrapper, { opacity: 0 });
 
       const colorSets = LoveIcon.getColors(loveProps);

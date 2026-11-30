@@ -960,34 +960,41 @@
 
       [sqA, sqB, sqC].forEach(sq => {
         if (!sq || sq.style.display === 'none') return;
+        const refs = sq._btnRefs || {};
+        const p = refs.sqPath || sq.querySelector('.sq-path');
+        const textGroup = refs.textGroup || sq.querySelector('.btn-text-group');
+        const textEl = refs.textEl || (textGroup ? textGroup.querySelector('.btn-text') : null);
+        const eye = refs.eye || sq.querySelector('.eye-wrapper');
+        const lid = refs.lid || (eye ? eye.querySelector('.eye-lid') : null);
+        const pupil = refs.pupil || (eye ? eye.querySelector('.eye-pupil') : null);
+        const sumIcon = refs.sumIcon || sq.querySelector('.summary-icon-wrapper');
+        const flapEl = refs.flapEl || (sumIcon ? sumIcon.querySelector('.sum-polygon') : null);
+        const lineEls = (refs.lineEls && refs.lineEls.length) ? refs.lineEls : (sumIcon ? sumIcon.querySelectorAll('#para path, #para rect') : []);
+        const eyelidEl = refs.eyelidEl || (sumIcon ? sumIcon.querySelector('.sum-eyelid') : null);
+        const pupilEl = refs.pupilEl || (sumIcon ? sumIcon.querySelector('.sum-pupil') : null);
+
+        if (typeof gsap.killTweensOf === 'function') {
+          gsap.killTweensOf([sq, p, textGroup, textEl, eye, lid, pupil, sumIcon, flapEl, eyelidEl, pupilEl].filter(Boolean));
+          if (lineEls && lineEls.length) gsap.killTweensOf(lineEls);
+        }
+
         gsap.set(sq, { scale: 1 });
-        const p = sq.querySelector('.sq-path');
         if (p) gsap.set(p, { fill: 'var(--btn-default)' });
 
-        const textGroup = sq.querySelector('.btn-text-group');
         if (textGroup) {
           gsap.set(textGroup, { opacity: 0 });
-          const textEl = textGroup.querySelector('.btn-text');
           if (textEl) {
             gsap.set(textEl, { fill: textDefaultColor });
           }
         }
 
-        const eye = sq.querySelector('.eye-wrapper');
         if (eye) {
           gsap.set(eye, { opacity: 0 });
-          const lid = eye.querySelector('.eye-lid');
           if (lid) gsap.set(lid, { fill: eyeColors.default.lid, stroke: eyeColors.default.lid });
-          const pupil = eye.querySelector('.eye-pupil');
           if (pupil) gsap.set(pupil, { stroke: eyeColors.default.pupil, fill: eyeColors.default.pupilFill });
         }
-        const sumIcon = sq.querySelector('.summary-icon-wrapper');
         if (sumIcon) {
           gsap.set(sumIcon, { opacity: 0 });
-          const flapEl = sumIcon.querySelector('.sum-polygon');
-          const lineEls = sumIcon.querySelectorAll('#para path, #para rect');
-          const eyelidEl = sumIcon.querySelector('.sum-eyelid');
-          const pupilEl = sumIcon.querySelector('.sum-pupil');
           if (flapEl) gsap.set(flapEl, { fill: sumColors.default.flap });
           if (lineEls.length) gsap.set(lineEls, { fill: sumColors.default.lines });
           if (eyelidEl) gsap.set(eyelidEl, { fill: sumColors.default.eyelid });
