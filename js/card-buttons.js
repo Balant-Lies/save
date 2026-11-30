@@ -442,6 +442,27 @@
         boxRect.setAttribute('stroke-width', String(boxStrokeWidth));
       });
 
+      [sqA, sqB, sqC].forEach(sq => {
+        if (!sq) return;
+        const textGroup = sq.querySelector('.btn-text-group');
+        const eye = sq.querySelector('.eye-wrapper');
+        const sumIcon = sq.querySelector('.summary-icon-wrapper');
+        sq._btnRefs = {
+          sqPath: sq.querySelector('.sq-path') || sq.querySelector('path'),
+          textGroup,
+          textEl: textGroup ? textGroup.querySelector('.btn-text') : null,
+          eye,
+          lid: eye ? eye.querySelector('.eye-lid') : null,
+          pupil: eye ? eye.querySelector('.eye-pupil') : null,
+          sumIcon,
+          flapEl: sumIcon ? sumIcon.querySelector('.sum-polygon') : null,
+          lineEls: sumIcon ? sumIcon.querySelectorAll('#para path, #para rect') : [],
+          eyelidEl: sumIcon ? sumIcon.querySelector('.sum-eyelid') : null,
+          pupilEl: sumIcon ? sumIcon.querySelector('.sum-pupil') : null
+        };
+        sq._visState = { scale: 1, isLocked: false, iconOpacity: 0, textOpacity: 0 };
+      });
+
       return { sqA, sqB, sqC };
     },
 
@@ -460,7 +481,7 @@
     },
 
     // Evaluate proximity against the green peel triangle
-    evaluateProximity({ buttons, state, mouse, offsets, buttonLabels, defaultBehindText, setTextFn, proximityProps, summaryProps, buttonTextProps, eyeProps, loveProps }) {
+    evaluateProximity({ buttons, state, mouse, offsets, buttonLabels, defaultBehindText, setTextFn, proximityProps, summaryProps, buttonTextProps, eyeProps, loveProps, cardRect }) {
       const { sqA, sqB, sqC } = buttons;
       const svgTipX = state.innerP2x;
       const svgTipY = state.innerP2y;
@@ -487,6 +508,13 @@
       appearRatio = Math.max(0, Math.min(1, appearRatio));
 
       const sumColors = CardButtons.getSummaryColors(summaryProps || (typeof CardConfig !== 'undefined' && CardConfig.summaryProps));
+      const eyeColors = CardButtons.getEyeColors(eyeProps);
+      const setBehindText = (label, f, sz, sp) => {
+        const key = `${label || ''}|${f || ''}|${sz || ''}|${sp || ''}`;
+        if (buttons._lastBehindTextKey === key) return;
+        buttons._lastBehindTextKey = key;
+        setTextFn(label, f, sz, sp);
+      };
 
       const textProps = buttonTextProps || (typeof CardConfig !== 'undefined' ? CardConfig.buttonTextProps : null) || {};
       let textAppearRatio = (typeof textProps.textAppearPercent === 'number') ? textProps.textAppearPercent : 0.5;
@@ -503,16 +531,21 @@
         ? CardConfig.greenPeelClosedState.innerP2y : 60;
 
       if (svgTipX <= restingTipX + 2 && svgTipY <= restingTipY + 2) {
-        setTextFn(defaultBehindText);
-        CardButtons.highlight(buttons, null, summaryProps, buttonTextProps);
+        setBehindText(defaultBehindText);
+        if (buttons._activePeelReaction || buttons._hadProxLock) {
+          buttons._hadProxLock = false;
+          CardButtons.highlight(buttons, null, summaryProps, buttonTextProps, eyeProps, loveProps);
+        }
         return null;
       }
+      buttons._hadProxLock = true;
 
       // PASS 1: STATE EVALUATION!
       const centroidX = (state.innerP1x + svgTipX + state.innerP3x) / 3;
       const centroidY = (state.innerP1y + svgTipY + state.innerP3y) / 3;
 
       const activeButtons = [sqA, sqB, sqC].filter(sq => sq && sq.style.display !== 'none');
+      const cardScaleX = cardRect && cardRect.width ? (cardRect.width / 300) : 1;
       const sqData = activeButtons.map(sq => {
         let sqX = 0, sqY = 0;
         if (sq === sqA) { sqX = state.p2x + offsets.sqA.x; sqY = state.p2y + offsets.sqA.y; }
@@ -521,11 +554,18 @@
 
         let isInsideTriangle = checkPointInTriangle(sqX, sqY, state.innerP1x, state.innerP1y, svgTipX, svgTipY, state.innerP3x, state.innerP3y);
 
-        // Strictly measure bounding box of the square diamond path itself, never child icons
-        const sqOutline = sq.querySelector('.sq-path') || sq;
-        const rect = sqOutline.getBoundingClientRect();
-        const sqCenterX = rect.left + rect.width / 2;
-        const sqCenterY = rect.top + rect.height / 2;
+        // Compute screen center mathematically from cached cardRect (avoids per-frame getBoundingClientRect reflows!)
+        let sqCenterX, sqCenterY;
+        if (cardRect) {
+          sqCenterX = cardRect.right - sqX * cardScaleX;
+          sqCenterY = cardRect.bottom + (4 - sqY) * cardScaleX;
+        } else {
+          const refs = sq._btnRefs;
+          const sqOutline = (refs && refs.sqPath) || sq;
+          const rect = sqOutline.getBoundingClientRect();
+          sqCenterX = rect.left + rect.width / 2;
+          sqCenterY = rect.top + rect.height / 2;
+        }
 
         const mouseDist = Math.hypot(mouse.x - sqCenterX, mouse.y - sqCenterY);
         const tipDist = Math.hypot(svgTipX - sqX, svgTipY - sqY);
@@ -564,15 +604,15 @@
       const spaceB = (btnCfgB && btnCfgB.behindSpacing) || null;
       const spaceC = (btnCfgC && btnCfgC.behindSpacing) || null;
 
-      // Update revealed text & reactive typing voice
+      // Update revealed text & reactive typing voice (only when text/lock actually changes)
       if (lockedButton === sqA) {
-        setTextFn(buttonLabels.sqA || 'Magic', fontA, sizeA, spaceA);
+        setBehindText(buttonLabels.sqA || 'Magic', fontA, sizeA, spaceA);
       } else if (lockedButton === sqB) {
-        setTextFn(defaultBehindText || buttonLabels.sqB || 'Project 1', fontB, sizeB, spaceB);
+        setBehindText(defaultBehindText || buttonLabels.sqB || 'Project 1', fontB, sizeB, spaceB);
       } else if (lockedButton === sqC) {
-        setTextFn(buttonLabels.sqC || 'Love', fontC, sizeC, spaceC);
+        setBehindText(buttonLabels.sqC || 'Love', fontC, sizeC, spaceC);
       } else {
-        setTextFn(defaultBehindText, null, null, null);
+        setBehindText(defaultBehindText, null, null, null);
       }
 
       if (lockedButton !== buttons._activePeelReaction) {
@@ -723,51 +763,70 @@
           }
         }
 
-        gsap.to(sq, { scale: scaleTarget, duration: 0.15, overwrite: "auto" });
+        const refs = sq._btnRefs || {};
+        const prev = sq._visState || (sq._visState = { scale: null, isLocked: null, iconOpacity: null, textOpacity: null });
+        const qScale = Math.round(scaleTarget * 200) / 200;
+        const qIconOp = Math.round(iconOpacity * 100) / 100;
+        const qTextOp = Math.round(textOpacity * 100) / 100;
 
-        const sqPath = sq.querySelector('.sq-path');
-        if (sqPath) gsap.to(sqPath, { fill: sqFill, duration: 0.15, overwrite: "auto" });
+        if (prev.scale !== qScale) {
+          prev.scale = qScale;
+          gsap.to(sq, { scale: scaleTarget, duration: 0.15, overwrite: "auto" });
+        }
+
+        const lockChanged = prev.isLocked !== isLocked;
+        const iconOpChanged = prev.iconOpacity !== qIconOp;
+        const textOpChanged = prev.textOpacity !== qTextOp;
+        prev.isLocked = isLocked;
+        prev.iconOpacity = qIconOp;
+        prev.textOpacity = qTextOp;
+
+        const sqPath = refs.sqPath || sq.querySelector('.sq-path');
+        if (lockChanged && sqPath) gsap.to(sqPath, { fill: sqFill, duration: 0.15, overwrite: "auto" });
 
         // Update Text Overlay
-        const textGroup = sq.querySelector('.btn-text-group');
+        const textGroup = refs.textGroup || sq.querySelector('.btn-text-group');
         if (textGroup) {
-          gsap.to(textGroup, { opacity: textOpacity, duration: 0.15, overwrite: "auto" });
-          const textEl = textGroup.querySelector('.btn-text');
-          if (textEl) {
+          if (textOpChanged) gsap.to(textGroup, { opacity: textOpacity, duration: 0.15, overwrite: "auto" });
+          const textEl = refs.textEl || textGroup.querySelector('.btn-text');
+          if (lockChanged && textEl) {
             gsap.to(textEl, { fill: textColor, duration: 0.15, overwrite: "auto" });
           }
         }
 
         // Update Eye in sqB
-        const eye = sq.querySelector('.eye-wrapper');
-        if (eye) {
-          const eyeColors = CardButtons.getEyeColors(eyeProps);
+        const eye = refs.eye || sq.querySelector('.eye-wrapper');
+        if (eye && (lockChanged || iconOpChanged)) {
           const col = isLocked ? eyeColors.active : eyeColors.default;
-          gsap.to(eye, { opacity: iconOpacity, duration: 0.15, overwrite: "auto" });
-          const lid = eye.querySelector('.eye-lid');
-          if (lid) gsap.to(lid, { fill: col.lid, stroke: col.lid, duration: 0.15, overwrite: "auto" });
-          const pupil = eye.querySelector('.eye-pupil');
-          if (pupil) gsap.to(pupil, { stroke: col.pupil, fill: col.pupilFill, duration: 0.15, overwrite: "auto" });
+          if (iconOpChanged) gsap.to(eye, { opacity: iconOpacity, duration: 0.15, overwrite: "auto" });
+          if (lockChanged) {
+            const lid = refs.lid || eye.querySelector('.eye-lid');
+            if (lid) gsap.to(lid, { fill: col.lid, stroke: col.lid, duration: 0.15, overwrite: "auto" });
+            const pupil = refs.pupil || eye.querySelector('.eye-pupil');
+            if (pupil) gsap.to(pupil, { stroke: col.pupil, fill: col.pupilFill, duration: 0.15, overwrite: "auto" });
+          }
         }
 
         // Update Summary Icon in sqA
-        const sumIcon = sq.querySelector('.summary-icon-wrapper');
-        if (sumIcon) {
-          gsap.to(sumIcon, { opacity: iconOpacity, duration: 0.15, overwrite: "auto" });
-          const flapEl = sumIcon.querySelector('.sum-polygon');
-          const lineEls = sumIcon.querySelectorAll('#para path, #para rect');
-          const eyelidEl = sumIcon.querySelector('.sum-eyelid');
-          const pupilEl = sumIcon.querySelector('.sum-pupil');
+        const sumIcon = refs.sumIcon || sq.querySelector('.summary-icon-wrapper');
+        if (sumIcon && (lockChanged || iconOpChanged)) {
+          if (iconOpChanged) gsap.to(sumIcon, { opacity: iconOpacity, duration: 0.15, overwrite: "auto" });
+          if (lockChanged) {
+            const flapEl = refs.flapEl || sumIcon.querySelector('.sum-polygon');
+            const lineEls = refs.lineEls && refs.lineEls.length ? refs.lineEls : sumIcon.querySelectorAll('#para path, #para rect');
+            const eyelidEl = refs.eyelidEl || sumIcon.querySelector('.sum-eyelid');
+            const pupilEl = refs.pupilEl || sumIcon.querySelector('.sum-pupil');
 
-          const col = isLocked ? sumColors.active : sumColors.default;
-          if (flapEl) gsap.to(flapEl, { fill: col.flap, duration: 0.15, overwrite: "auto" });
-          if (lineEls.length) gsap.to(lineEls, { fill: col.lines, duration: 0.15, overwrite: "auto" });
-          if (eyelidEl) gsap.to(eyelidEl, { fill: col.eyelid, duration: 0.15, overwrite: "auto" });
-          if (pupilEl) gsap.to(pupilEl, { stroke: col.pupil, fill: col.pupilFill, duration: 0.15, overwrite: "auto" });
+            const col = isLocked ? sumColors.active : sumColors.default;
+            if (flapEl) gsap.to(flapEl, { fill: col.flap, duration: 0.15, overwrite: "auto" });
+            if (lineEls.length) gsap.to(lineEls, { fill: col.lines, duration: 0.15, overwrite: "auto" });
+            if (eyelidEl) gsap.to(eyelidEl, { fill: col.eyelid, duration: 0.15, overwrite: "auto" });
+            if (pupilEl) gsap.to(pupilEl, { stroke: col.pupil, fill: col.pupilFill, duration: 0.15, overwrite: "auto" });
+          }
         }
 
         // Update Love Icon in sqC
-        if (loveIcon) {
+        if (loveIcon && (lockChanged || iconOpChanged)) {
           const loveCfg = loveProps || (typeof CardConfig !== 'undefined' ? CardConfig.loveProps : null) || (typeof window !== 'undefined' ? window.loveProps : null);
           loveIcon.updateVisuals(sq, isLocked, iconOpacity, loveCfg);
         }
@@ -862,6 +921,13 @@
         if (loveIcon) {
           loveIcon.updateVisuals(sq, isTarget, iconOpacity, loveCfg);
         }
+
+        if (sq._visState) {
+          sq._visState.scale = scaleTarget;
+          sq._visState.isLocked = isTarget;
+          sq._visState.iconOpacity = iconOpacity;
+          sq._visState.textOpacity = textOpacity;
+        }
       });
     },
 
@@ -870,6 +936,8 @@
       const { sqA, sqB, sqC } = buttons;
       const prev = buttons._activePeelReaction;
       buttons._activePeelReaction = null;
+      buttons._lastBehindTextKey = null;
+      buttons._hadProxLock = false;
       if (prev && window.TypingEngine && window.TypingEngine.resetToDefaultAfter) {
         window.TypingEngine.resetToDefaultAfter(200);
       }
@@ -919,6 +987,12 @@
 
         if (loveIcon) {
           loveIcon.reset(sq, loveCfg);
+        }
+        if (sq._visState) {
+          sq._visState.scale = 1;
+          sq._visState.isLocked = false;
+          sq._visState.iconOpacity = 0;
+          sq._visState.textOpacity = 0;
         }
       });
     }

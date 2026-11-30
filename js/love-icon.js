@@ -91,16 +91,25 @@
     const baseY = 72, maxH = 42;
     const p = isInner ? power * 0.75 : power;
     const sOff = isInner ? 0.35 : 0.0;
-    const res = coords.map((pt, i) => {
-      if (i === 6) return null;
+    let firstX = 0, firstY = 0;
+    let d = '';
+    for (let i = 0; i < 6; i++) {
+      const pt = coords[i];
       const h = Math.max(0, baseY - pt[1]);
       const hF = Math.pow(h / maxH, 0.85);
       const nx = (Math.sin(time * speed * 2.5 + i * 1.73 + sOff) * (1 - turb) + Math.sin(time * speed * 5.3 + i * 2.89) * turb) * p * hF;
       const ny = (Math.sin(time * speed * 3.1 + i * 2.41 + 5.2 + sOff) * (1 - turb) + Math.sin(time * speed * 6.2 + i * 4.15) * turb) * (p * 0.75) * hF;
-      return [round(pt[0] + nx), round(pt[1] + ny)];
-    });
-    res[6] = [res[0][0], res[0][1]];
-    return "M " + res.map(pt => pt[0] + " " + pt[1]).join(" L ") + " Z";
+      const x = round(pt[0] + nx);
+      const y = round(pt[1] + ny);
+      if (i === 0) {
+        firstX = x;
+        firstY = y;
+        d = `M ${x} ${y}`;
+      } else {
+        d += ` L ${x} ${y}`;
+      }
+    }
+    return `${d} L ${firstX} ${firstY} Z`;
   }
 
   let loveMaskCount = 0;
@@ -307,15 +316,19 @@
 
       state.introTl.restart();
 
-      // Track 3: Procedural Flame Noise via GSAP Ticker
+      // Track 3: Procedural Flame Noise via GSAP Ticker (throttled ~30fps to cut mobile SVG clip repaints)
       const flareStart = 0.15;
       const flareDur = 0.45;
+      state.flameAccum = 0.034; // render immediately on first frame
 
       if (!state.tickerFn) {
         state.tickerFn = (time, deltaTime) => {
           if (!state.isPlaying) return;
           const dt = (deltaTime || 16.6) / 1000;
           state.flameTime += dt;
+          state.flameAccum += dt;
+          if (state.flameAccum < 0.033) return;
+          state.flameAccum = 0;
 
           const elapsed = state.introTl ? state.introTl.time() : 0;
           let baseOuter, baseInner;
@@ -374,28 +387,46 @@
       if (flameInner) flameInner.setAttribute('d', coordsToPathD(flameStartWhite));
     },
 
+    getRefs(sq) {
+      if (!sq) return null;
+      if (sq._loveRefs) return sq._loveRefs;
+      const iconWrapper = sq.querySelector('.love-icon-wrapper');
+      if (!iconWrapper) return null;
+      sq._loveRefs = {
+        iconWrapper,
+        leaf: iconWrapper.querySelector('.love-leaf'),
+        eye: iconWrapper.querySelector('.love-eye-path'),
+        flameOuter: iconWrapper.querySelector('.love-flame-outer'),
+        flameInner: iconWrapper.querySelector('.love-flame-inner'),
+        hand: iconWrapper.querySelector('.love-hand-path')
+      };
+      return sq._loveRefs;
+    },
+
     // Update opacity & color styling
     updateVisuals(sq, isLocked, iconOpacity, loveProps) {
-      if (!sq) return;
-      const iconWrapper = sq.querySelector('.love-icon-wrapper');
-      if (!iconWrapper) return;
+      const refs = LoveIcon.getRefs(sq);
+      if (!refs) return;
+      const st = sq._loveVis || (sq._loveVis = { isLocked: null, opacity: null });
+      const lockChanged = st.isLocked !== isLocked;
+      const opChanged = st.opacity !== iconOpacity;
+      if (!lockChanged && !opChanged) return;
+      st.isLocked = isLocked;
+      st.opacity = iconOpacity;
 
-      gsap.to(iconWrapper, { opacity: iconOpacity, duration: 0.15, overwrite: "auto" });
+      if (opChanged) {
+        gsap.to(refs.iconWrapper, { opacity: iconOpacity, duration: 0.15, overwrite: "auto" });
+      }
 
-      const colorSets = LoveIcon.getColors(loveProps);
-      const col = isLocked ? colorSets.active : colorSets.default;
-
-      const leaf = iconWrapper.querySelector('.love-leaf');
-      const eye = iconWrapper.querySelector('.love-eye-path');
-      const flameOuter = iconWrapper.querySelector('.love-flame-outer');
-      const flameInner = iconWrapper.querySelector('.love-flame-inner');
-      const hand = iconWrapper.querySelector('.love-hand-path');
-
-      if (leaf) gsap.to(leaf, { fill: col.leaf, stroke: col.leafStroke, duration: 0.15, overwrite: "auto" });
-      if (eye) gsap.to(eye, { stroke: col.eye, duration: 0.15, overwrite: "auto" });
-      if (flameOuter) gsap.to(flameOuter, { fill: col.flameOuter, stroke: col.flameOuter, duration: 0.15, overwrite: "auto" });
-      if (flameInner) gsap.to(flameInner, { fill: col.flameInner, stroke: col.flameInner, duration: 0.15, overwrite: "auto" });
-      if (hand) gsap.to(hand, { fill: col.hand, stroke: col.handStroke, duration: 0.15, overwrite: "auto" });
+      if (lockChanged) {
+        const colorSets = LoveIcon.getColors(loveProps);
+        const col = isLocked ? colorSets.active : colorSets.default;
+        if (refs.leaf) gsap.to(refs.leaf, { fill: col.leaf, stroke: col.leafStroke, duration: 0.15, overwrite: "auto" });
+        if (refs.eye) gsap.to(refs.eye, { stroke: col.eye, duration: 0.15, overwrite: "auto" });
+        if (refs.flameOuter) gsap.to(refs.flameOuter, { fill: col.flameOuter, stroke: col.flameOuter, duration: 0.15, overwrite: "auto" });
+        if (refs.flameInner) gsap.to(refs.flameInner, { fill: col.flameInner, stroke: col.flameInner, duration: 0.15, overwrite: "auto" });
+        if (refs.hand) gsap.to(refs.hand, { fill: col.hand, stroke: col.handStroke, duration: 0.15, overwrite: "auto" });
+      }
     },
 
     // Reset to initial dormant state
@@ -403,25 +434,20 @@
       if (!sq) return;
       LoveIcon.stop(sq);
 
-      const iconWrapper = sq.querySelector('.love-icon-wrapper');
-      if (!iconWrapper) return;
+      const refs = LoveIcon.getRefs(sq);
+      if (!refs) return;
+      sq._loveVis = { isLocked: false, opacity: 0 };
 
-      gsap.set(iconWrapper, { opacity: 0 });
+      gsap.set(refs.iconWrapper, { opacity: 0 });
 
       const colorSets = LoveIcon.getColors(loveProps);
       const col = colorSets.default;
 
-      const leaf = iconWrapper.querySelector('.love-leaf');
-      const eye = iconWrapper.querySelector('.love-eye-path');
-      const flameOuter = iconWrapper.querySelector('.love-flame-outer');
-      const flameInner = iconWrapper.querySelector('.love-flame-inner');
-      const hand = iconWrapper.querySelector('.love-hand-path');
-
-      if (leaf) gsap.set(leaf, { fill: col.leaf, stroke: col.leafStroke });
-      if (eye) gsap.set(eye, { stroke: col.eye });
-      if (flameOuter) gsap.set(flameOuter, { fill: col.flameOuter, stroke: col.flameOuter });
-      if (flameInner) gsap.set(flameInner, { fill: col.flameInner, stroke: col.flameInner });
-      if (hand) gsap.set(hand, { fill: col.hand, stroke: col.handStroke });
+      if (refs.leaf) gsap.set(refs.leaf, { fill: col.leaf, stroke: col.leafStroke });
+      if (refs.eye) gsap.set(refs.eye, { stroke: col.eye });
+      if (refs.flameOuter) gsap.set(refs.flameOuter, { fill: col.flameOuter, stroke: col.flameOuter });
+      if (refs.flameInner) gsap.set(refs.flameInner, { fill: col.flameInner, stroke: col.flameInner });
+      if (refs.hand) gsap.set(refs.hand, { fill: col.hand, stroke: col.handStroke });
     }
   };
 
