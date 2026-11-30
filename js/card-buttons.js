@@ -39,12 +39,21 @@
     });
   }
 
-  function triggerSummaryPlay(sqA) {
+  function isIconAnimEnabled(cfg) {
+    if (!cfg) return true;
+    if (cfg.animate === false) return false;
+    const isMobile = typeof window !== 'undefined' && typeof window.innerWidth === 'number' && window.innerWidth <= 768;
+    if (isMobile && cfg.animateMobile === false) return false;
+    return true;
+  }
+
+  function triggerSummaryPlay(sqA, summaryProps) {
     if (!sqA) return;
     const svg = sqA.querySelector('.summary-icon-wrapper');
     if (!svg) return;
 
-    if (summaryGlobalCompleted) {
+    const cfg = summaryProps || (typeof CardConfig !== 'undefined' && CardConfig.summaryProps) || (typeof window !== 'undefined' ? window.summaryProps : null);
+    if (summaryGlobalCompleted || !isIconAnimEnabled(cfg)) {
       svg.classList.remove('is-animating');
       svg.classList.add('is-completed');
       try {
@@ -654,7 +663,7 @@
       }
 
       if (isSqAVisible) {
-        triggerSummaryPlay(sqA);
+        triggerSummaryPlay(sqA, summaryProps);
       } else {
         stopSummaryPlay(sqA);
       }
@@ -847,7 +856,7 @@
       }
 
       if (buttonToLock === sqA) {
-        triggerSummaryPlay(sqA);
+        triggerSummaryPlay(sqA, summaryProps);
       } else {
         stopSummaryPlay(sqA);
       }

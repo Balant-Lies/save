@@ -66,6 +66,8 @@ const eyeProps = {
 // (Changing these only shifts the icon inside, never the button itself!)
 // ----------------------------------------------------
 const summaryProps = {
+  animate: true,        // Master toggle for Magic (summary) icon animation (true / false)
+  animateMobile: false,  // Set false to disable Magic icon animation on mobile (<= 768px)
   scale: 1,       // Scale multiplier (1 = normal fit, >1 = larger, <1 = smaller)
   x: 0,           // Nudge left (-) or right (+)
   y: 0,           // Nudge up (-) or down (+)
@@ -95,6 +97,8 @@ const summaryProps = {
 // (Changing these only shifts the icon inside, never the button itself!)
 // ----------------------------------------------------
 const loveProps = {
+  animate: true,        // Master toggle for Love icon + flame animation (true / false)
+  animateMobile: false,  // Set false to disable Love icon + flame animation on mobile (<= 768px)
   scale: 1.2,        // Scale multiplier (1 = normal fit, >1 = larger, <1 = smaller)
   x: -3,            // Nudge left (-) or right (+) inside diamond
   y: 0,            // Nudge up (-) or down (+) inside diamond
@@ -103,6 +107,8 @@ const loveProps = {
   width: 12,       // Bounding box width inside diamond (SVG units)
   height: 12.5,    // Bounding box height inside diamond (115x120 aspect ratio)
   flame: {
+    animate: true,        // Master toggle for continuous procedural flame flicker (true / false)
+    animateMobile: true,  // Set false to disable procedural flame flicker on mobile (<= 768px)
     noisePower: 3.6,      // Procedural flame flicker amplitude
     noiseSpeed: 0.4,      // Procedural flame flicker speed
     turbulence: 1.0       // Noise turbulence factor (0.0 to 1.0)

@@ -78,6 +78,10 @@
 
   const handStartPath = buildHandPathD(0);
   const handEndPath = buildHandPathD(1);
+  const flameStartOuterPath = coordsToPathD(flameStartBlack);
+  const flameStartInnerPath = coordsToPathD(flameStartWhite);
+  const flameEndOuterPath = coordsToPathD(flameUpBlack);
+  const flameEndInnerPath = coordsToPathD(flameUpWhite);
 
   function interpolateCoords(coordsA, coordsB, t) {
     t = Math.max(0, Math.min(1, t));
@@ -248,11 +252,34 @@
       }
     },
 
-    // Play animation (intro timeline + continuous 60fps flame noise)
+    // Snap Love icon directly to final completed frame (used when icon animation is disabled)
+    setCompletedPose(sqC) {
+      LoveIcon.stop(sqC);
+      const handGroup = sqC.querySelector('.love-hand-group');
+      const handPath = sqC.querySelector('.love-hand-path');
+      const eyeGroup = sqC.querySelector('.love-eye-group');
+      const flameOuter = sqC.querySelector('.love-flame-outer');
+      const flameInner = sqC.querySelector('.love-flame-inner');
+
+      if (handGroup) gsap.set(handGroup, { x: 0, y: 0 });
+      if (handPath) handPath.setAttribute('d', handEndPath);
+      if (eyeGroup) gsap.set(eyeGroup, { y: 0 });
+      if (flameOuter) flameOuter.setAttribute('d', flameEndOuterPath);
+      if (flameInner) flameInner.setAttribute('d', flameEndInnerPath);
+    },
+
+    // Play animation (intro timeline + continuous procedural flame noise)
     play(sqC, loveProps) {
       if (!sqC) return;
       const wrapper = sqC.querySelector('.love-container');
       if (!wrapper) return;
+
+      const cfg = loveProps || (typeof CardConfig !== 'undefined' ? CardConfig.loveProps : null) || (typeof window !== 'undefined' ? window.loveProps : null) || {};
+      const isMobile = typeof window !== 'undefined' && typeof window.innerWidth === 'number' && window.innerWidth <= 768;
+      if (cfg.animate === false || (isMobile && cfg.animateMobile === false)) {
+        LoveIcon.setCompletedPose(sqC);
+        return;
+      }
 
       if (!sqC._loveState) {
         sqC._loveState = {
@@ -273,8 +300,8 @@
       const flameOuter = sqC.querySelector('.love-flame-outer');
       const flameInner = sqC.querySelector('.love-flame-inner');
 
-      const cfg = loveProps || (typeof CardConfig !== 'undefined' ? CardConfig.loveProps : null) || {};
       const flameCfg = (cfg && cfg.flame) || {};
+      const flameNoiseEnabled = flameCfg.animate !== false && !(isMobile && flameCfg.animateMobile === false);
       const noisePower = typeof flameCfg.noisePower === 'number' ? flameCfg.noisePower : 3.6;
       const noiseSpeed = typeof flameCfg.noiseSpeed === 'number' ? flameCfg.noiseSpeed : 0.4;
       const turb = typeof flameCfg.turbulence === 'number' ? flameCfg.turbulence : 1.0;
@@ -331,6 +358,15 @@
           state.flameAccum = 0;
 
           const elapsed = state.introTl ? state.introTl.time() : 0;
+
+          if (!flameNoiseEnabled && elapsed >= flareStart + flareDur) {
+            if (flameOuter) flameOuter.setAttribute('d', flameEndOuterPath);
+            if (flameInner) flameInner.setAttribute('d', flameEndInnerPath);
+            gsap.ticker.remove(state.tickerFn);
+            state.tickerFn = null;
+            return;
+          }
+
           let baseOuter, baseInner;
 
           if (elapsed < flareStart) {
@@ -346,11 +382,16 @@
             baseInner = flameUpWhite;
           }
 
-          if (flameOuter) {
-            flameOuter.setAttribute('d', applyFlameNoise(baseOuter, state.flameTime, noisePower, noiseSpeed, turb, false));
-          }
-          if (flameInner) {
-            flameInner.setAttribute('d', applyFlameNoise(baseInner, state.flameTime, noisePower, noiseSpeed, turb, true));
+          if (flameNoiseEnabled) {
+            if (flameOuter) {
+              flameOuter.setAttribute('d', applyFlameNoise(baseOuter, state.flameTime, noisePower, noiseSpeed, turb, false));
+            }
+            if (flameInner) {
+              flameInner.setAttribute('d', applyFlameNoise(baseInner, state.flameTime, noisePower, noiseSpeed, turb, true));
+            }
+          } else {
+            if (flameOuter) flameOuter.setAttribute('d', coordsToPathD(baseOuter));
+            if (flameInner) flameInner.setAttribute('d', coordsToPathD(baseInner));
           }
         };
         gsap.ticker.add(state.tickerFn);
