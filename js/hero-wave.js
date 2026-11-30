@@ -50,7 +50,7 @@
   function isExcludedTarget(target) {
     if (!target || typeof target.closest !== 'function') return false;
     return Boolean(
-      target.closest('.inner-rect, .hitbox, .hero-diamond, button, a, input, textarea, select')
+      target.closest('.inner-rect, .hitbox, .triangle-svg, .sq-A, .sq-B, .sq-C, .hero-diamond, button, a, input, textarea, select')
     );
   }
 
@@ -124,11 +124,23 @@
     topWavePath: null,
     topWaveClipPath: null,
     topLabelsLayer: null,
+    topActiveTitle: null,
     topDiamondsWrap: null,
     usingTopDock: false,
     selectedSlot: null,
+    _topBebasActive: false,
+    isTopBubbleTweening: false,
+    _topWaveTween: null,
+    _otherDiamondsTween: null,
+    _stage3Timeline: null,
+    otherLift: 0,
+    targetOtherLift: 0,
     selectedLift: 0,
     targetSelectedLift: 0,
+    topCrestRadius: 24,
+    targetTopCrestRadius: 24,
+    topBaseHalfWidth: 102,
+    targetTopBaseHalfWidth: 102,
     _selectHoldTimer: null,
 
     // Pointer tracking state
@@ -193,13 +205,17 @@
       const dockCfg = cfg.mobileTopDock || {};
       const heroCfg = (typeof window !== 'undefined' && window.heroLogoProps) ? window.heroLogoProps : {};
       const diamondProps = heroCfg.diamondProps || {};
-      const slots = diamondProps.slots || [{ x: -160 }, { x: 0 }, { x: 160 }];
+      const mobileCfg = diamondProps.mobile || {};
       const responsiveMultiplier = this.getResponsiveMultiplier();
+      const isMobile = responsiveMultiplier < 1.0 || (typeof window !== 'undefined' && window.innerWidth && window.innerWidth <= 632);
+      const hasMobileSlots = isMobile && Array.isArray(mobileCfg.slots) && mobileCfg.slots.length > 0;
+      const slots = hasMobileSlots ? mobileCfg.slots : (diamondProps.slots || [{ x: -160 }, { x: 0 }, { x: 160 }]);
+      const slotMultiplier = hasMobileSlots ? 1.0 : responsiveMultiplier;
       const spread = (this.usingTopDock && dockCfg.spread !== undefined) ? dockCfg.spread : 1.0;
       const centerX = width / 2;
       return slots.map((s, idx) => {
         const rawX = s && s.x !== undefined ? s.x : (idx - 1) * 160;
-        return centerX + rawX * responsiveMultiplier * spread;
+        return centerX + rawX * slotMultiplier * spread;
       });
     },
 
@@ -272,6 +288,7 @@
       this.topWavePath = document.getElementById('heroTopWavePath');
       this.topWaveClipPath = document.getElementById('heroTopWaveClipPath');
       this.topLabelsLayer = document.getElementById('heroTopLabelsLayer');
+      this.topActiveTitle = document.getElementById('heroTopActiveTitle');
       this.topDiamondsWrap = document.getElementById('heroTopDiamondsWrap');
 
       if (!this.wrapEl || !this.svgEl || !this.pathEl) return;
@@ -301,11 +318,18 @@
       const initX = centers[activeIdx] !== undefined ? centers[activeIdx] : width / 2;
 
       if (!this.isDragging) {
+        const topLift = this.getTopLiftParams(cfg);
         this.ballX = initX;
         this.targetBallX = initX;
         this.baseX = initX;
         this.lift = cfg.restingLift;
         this.targetLift = cfg.restingLift;
+        this.otherLift = cfg.restingLift;
+        this.targetOtherLift = cfg.restingLift;
+        this.topCrestRadius = topLift.crestRadius;
+        this.targetTopCrestRadius = topLift.crestRadius;
+        this.topBaseHalfWidth = topLift.baseHalfWidth;
+        this.targetTopBaseHalfWidth = topLift.baseHalfWidth;
       }
 
       this.render();
@@ -313,11 +337,19 @@
 
     getTopLiftParams(cfg) {
       const dockCfg = cfg.mobileTopDock || {};
+      const crestRadius = dockCfg.crestRadius !== undefined ? dockCfg.crestRadius : cfg.crestRadius;
+      const baseHalfWidth = dockCfg.baseHalfWidth !== undefined ? dockCfg.baseHalfWidth : cfg.baseHalfWidth;
       return {
         dragLift: dockCfg.dragLift !== undefined ? dockCfg.dragLift : 36,
         maxExtraLift: dockCfg.maxExtraLift !== undefined ? dockCfg.maxExtraLift : 14,
         pullRatio: dockCfg.pullRatio !== undefined ? dockCfg.pullRatio : cfg.upwardPullRatio,
-        retractSpeed: dockCfg.retractSpeed !== undefined ? dockCfg.retractSpeed : cfg.retractSpeed
+        retractSpeed: dockCfg.retractSpeed !== undefined ? dockCfg.retractSpeed : cfg.retractSpeed,
+        crestRadius,
+        baseHalfWidth,
+        selectOffsetY: dockCfg.selectOffsetY !== undefined ? dockCfg.selectOffsetY : 16,
+        selectLift: dockCfg.selectLift !== undefined ? dockCfg.selectLift : 56,
+        selectCrestRadius: dockCfg.selectCrestRadius !== undefined ? dockCfg.selectCrestRadius : Math.max(crestRadius, 42),
+        selectBaseHalfWidth: dockCfg.selectBaseHalfWidth !== undefined ? dockCfg.selectBaseHalfWidth : Math.max(baseHalfWidth, 120)
       };
     },
 
@@ -357,8 +389,8 @@
         lift: this.lift,
         dragLift: topLiftParams.dragLift,
         maxExtraLift: topLiftParams.maxExtraLift,
-        crestRadius: cfg.crestRadius,
-        baseHalfWidth: cfg.baseHalfWidth,
+        crestRadius: this.topCrestRadius,
+        baseHalfWidth: this.topBaseHalfWidth,
         inverted: true
       });
 
@@ -378,6 +410,10 @@
       const labelCfg = diamondProps.labelProps || {};
       const slots = diamondProps.slots || [{ x: -160 }, { x: 0 }, { x: 160 }];
       const resp = this.getResponsiveMultiplier();
+      const isMobile = resp < 1.0 || (typeof window !== 'undefined' && window.innerWidth && window.innerWidth <= 632);
+      const hasMobileSlots = isMobile && Array.isArray(mobileCfg.slots) && mobileCfg.slots.length > 0;
+      const activeSlots = hasMobileSlots ? mobileCfg.slots : slots;
+      const slotMultiplier = hasMobileSlots ? 1.0 : resp;
 
       const buttonScale = dockCfg.scale !== undefined ? dockCfg.scale : (mobileCfg.scale !== undefined ? mobileCfg.scale : 0.85);
       const spread = dockCfg.spread !== undefined ? dockCfg.spread : 1.25;
@@ -387,6 +423,7 @@
       const focusScale = dockCfg.focusScale !== undefined
         ? dockCfg.focusScale
         : (mobileCfg.focusScale !== undefined ? mobileCfg.focusScale : (diamondCfg.focusScale || 0.5));
+      const selectDiamondScale = dockCfg.selectScale !== undefined ? dockCfg.selectScale : focusScale;
       const focusDuration = dockCfg.focusDuration !== undefined ? dockCfg.focusDuration : 0.16;
       const selectScaleDuration = dockCfg.selectScaleDuration !== undefined ? dockCfg.selectScaleDuration : 0.18;
       const focusEase = dockCfg.focusEase || 'back.out';
@@ -399,11 +436,15 @@
       const hiddenY = dockCfg.hiddenY !== undefined ? dockCfg.hiddenY : -56;
       const peekY = dockCfg.peekY !== undefined ? dockCfg.peekY : 0;
       const focusOffsetY = dockCfg.focusOffsetY !== undefined ? dockCfg.focusOffsetY : 5;
+      const selectOffsetY = topLiftParams.selectOffsetY;
       const labelY = dockCfg.labelY !== undefined ? dockCfg.labelY : 20;
       const labelFocusY = dockCfg.labelFocusY !== undefined ? dockCfg.labelFocusY : 16;
+      const labelSelectY = dockCfg.labelSelectY !== undefined ? dockCfg.labelSelectY : (labelY + selectOffsetY);
+      const labelSelectScale = dockCfg.labelSelectScale !== undefined ? dockCfg.labelSelectScale : 1.0;
       const labelsList = labelCfg.labels || ['About', 'Work', 'Contact'];
 
-      const progress = Math.max(0, Math.min(1, this.lift / Math.max(1, topLiftParams.dragLift)));
+      const activeLift = this.selectedSlot !== null ? this.otherLift : this.lift;
+      const progress = Math.max(-0.35, Math.min(1, activeLift / Math.max(1, topLiftParams.dragLift)));
       const basePeekY = hiddenY + (peekY - hiddenY) * progress;
 
       const selectedProgress = this.selectedSlot !== null
@@ -413,8 +454,8 @@
 
       const topItems = this.topDiamondsWrap.querySelectorAll('.hero-top-diamond');
       topItems.forEach((item, idx) => {
-        const slotX = slots[idx] && slots[idx].x !== undefined ? slots[idx].x : (idx - 1) * 160;
-        const scaledX = Math.round(slotX * resp * spread);
+        const slotX = activeSlots[idx] && activeSlots[idx].x !== undefined ? activeSlots[idx].x : (idx - 1) * 160;
+        const scaledX = Math.round(slotX * slotMultiplier * spread);
         const isFocused = (this.focusedSlot === idx);
         const isSelected = (this.selectedSlot === idx);
         const visualState = isSelected ? 'selected' : (isFocused ? 'focused' : 'resting');
@@ -440,8 +481,8 @@
             outerP.style.stroke = isFilled ? activeStroke : restingOuterStroke;
           }
           if (stateChanged) {
-            const targetScale = isSelected ? 1.0 : (isFocused ? focusScale : 1.0);
-            const targetY = (isFocused || isSelected) ? focusOffsetY : 0;
+            const targetScale = isSelected ? selectDiamondScale : (isFocused ? focusScale : 1.0);
+            const targetY = isSelected ? selectOffsetY : (isFocused ? focusOffsetY : 0);
             const dur = isSelected ? selectScaleDuration : focusDuration;
             if (typeof gsap !== 'undefined') {
               gsap.to(nd, {
@@ -467,35 +508,89 @@
           lbl.style.display = 'none';
           return;
         }
-        const slotX = slots[idx] && slots[idx].x !== undefined ? slots[idx].x : (idx - 1) * 160;
-        const scaledX = Math.round(slotX * resp * spread);
+        const slotX = activeSlots[idx] && activeSlots[idx].x !== undefined ? activeSlots[idx].x : (idx - 1) * 160;
+        const scaledX = Math.round(slotX * slotMultiplier * spread);
         const isFocused = (this.focusedSlot === idx);
-        const focusChanged = (lbl._topFocused !== isFocused);
-        lbl._topFocused = isFocused;
+        const isSelected = (this.selectedSlot === idx);
+        const labelState = isSelected ? 'selected' : (isFocused ? 'focused' : 'resting');
+        const stateChanged = (lbl._topState !== labelState);
+        lbl._topState = labelState;
 
         lbl.style.display = 'inline-block';
         lbl.style.left = `calc(50% + ${scaledX}px)`;
+        lbl.style.top = isSelected ? `${(selectedPeekY - peekY).toFixed(2)}px` : '0px';
         if (labelsList[idx] !== undefined) lbl.textContent = labelsList[idx];
         lbl.style.fontSize = `${Math.round((labelCfg.fontSize !== undefined ? labelCfg.fontSize : 10) * buttonScale * 10) / 10}px`;
         lbl.style.color = labelCfg.color || '#000000';
 
-        if (focusChanged || lbl._topLabelInit !== true) {
+        if (stateChanged || lbl._topLabelInit !== true) {
           lbl._topLabelInit = true;
-          const targetLblY = isFocused ? labelFocusY : labelY;
+          const targetLblY = isSelected ? labelSelectY : (isFocused ? labelFocusY : labelY);
+          const targetLblScale = isSelected ? labelSelectScale : 1.0;
+          const dur = isSelected ? selectScaleDuration : focusDuration;
           if (typeof gsap !== 'undefined') {
             gsap.to(lbl, {
               x: 0,
               xPercent: -50,
               y: targetLblY,
-              duration: focusDuration,
+              scale: targetLblScale,
+              duration: dur,
               ease: focusEase,
               overwrite: 'auto'
             });
           } else {
-            lbl.style.transform = `translate(-50%, ${targetLblY}px)`;
+            lbl.style.transform = `translate(-50%, ${targetLblY}px) scale(${targetLblScale})`;
           }
         }
       });
+
+      // Stage 3: Active Bebas Neue title rises up from below the wave edge (back.out), stays put so retracting wave clips it
+      if (this.topActiveTitle) {
+        const selectBebasFontSize = dockCfg.selectBebasFontSize !== undefined ? dockCfg.selectBebasFontSize : 20;
+        const selectBebasStartY = dockCfg.selectBebasStartY !== undefined ? dockCfg.selectBebasStartY : 72;
+        const selectBebasY = dockCfg.selectBebasY !== undefined ? dockCfg.selectBebasY : 24;
+        const selectBebasEase = dockCfg.selectBebasEase || 'back.out(1.7)';
+
+        if (this.selectedSlot !== null && labelCfg.enabled !== false) {
+          const selIdx = this.selectedSlot;
+          const slotX = activeSlots[selIdx] && activeSlots[selIdx].x !== undefined ? activeSlots[selIdx].x : (selIdx - 1) * 160;
+          const scaledX = Math.round(slotX * slotMultiplier * spread);
+          this.topActiveTitle.style.display = 'inline-block';
+          this.topActiveTitle.style.left = `calc(50% + ${scaledX}px)`;
+          this.topActiveTitle.style.top = '0px';
+          if (labelsList[selIdx] !== undefined) this.topActiveTitle.textContent = labelsList[selIdx];
+          this.topActiveTitle.style.fontSize = `${Math.round(selectBebasFontSize * buttonScale * 10) / 10}px`;
+          this.topActiveTitle.style.color = labelCfg.color || '#000000';
+
+          if (!this._topBebasActive) {
+            this._topBebasActive = true;
+            if (typeof gsap !== 'undefined') {
+              gsap.killTweensOf(this.topActiveTitle);
+              gsap.set(this.topActiveTitle, { x: 0, xPercent: -50, y: selectBebasStartY, scale: 1 });
+              gsap.to(this.topActiveTitle, {
+                y: selectBebasY,
+                duration: selectScaleDuration,
+                ease: selectBebasEase,
+                overwrite: 'auto'
+              });
+            } else {
+              this.topActiveTitle.style.transform = `translate(-50%, ${selectBebasY}px)`;
+            }
+          }
+        } else {
+          if (this._topBebasActive) {
+            this._topBebasActive = false;
+            if (typeof gsap !== 'undefined') {
+              gsap.killTweensOf(this.topActiveTitle);
+              gsap.set(this.topActiveTitle, { x: 0, xPercent: -50, y: selectBebasStartY, scale: 1 });
+            } else {
+              this.topActiveTitle.style.transform = `translate(-50%, ${selectBebasStartY}px)`;
+            }
+          }
+          this.topActiveTitle.style.top = '0px';
+          this.topActiveTitle.style.display = 'none';
+        }
+      }
     },
 
     render() {
@@ -553,12 +648,20 @@
       const topLiftParams = this.usingTopDock ? this.getTopLiftParams(cfg) : null;
       const retractRate = topLiftParams ? topLiftParams.retractSpeed : cfg.retractSpeed;
       const liftRate = isRetracting ? retractRate : rate;
-      const prevLift = this.lift;
-      this.lift += (this.targetLift - this.lift) * liftRate;
-      this.vLift = this.lift - prevLift;
+      if (!this.isTopBubbleTweening) {
+        const prevLift = this.lift;
+        this.lift += (this.targetLift - this.lift) * liftRate;
+        this.vLift = this.lift - prevLift;
 
-      // Selected top-dock diamond confirmation lift (holds at full peek, then retracts)
-      if (this.selectedSlot !== null) {
+        // Top-dock wave width/crest morphing (Stage 3 bigger circle halo -> resting)
+        this.topCrestRadius += (this.targetTopCrestRadius - this.topCrestRadius) * liftRate;
+        this.topBaseHalfWidth += (this.targetTopBaseHalfWidth - this.topBaseHalfWidth) * liftRate;
+      } else {
+        this.vLift = 0;
+      }
+
+      // Selected top-dock diamond confirmation lift (falls back to physics lerp only when no Stage 3 GSAP timeline is running)
+      if (this.selectedSlot !== null && !this._stage3Timeline) {
         const selRate = this.targetSelectedLift <= cfg.restingLift ? retractRate : rate;
         this.selectedLift += (this.targetSelectedLift - this.selectedLift) * selRate;
         if (this.targetSelectedLift <= cfg.restingLift && this.selectedLift <= 0.25) {
@@ -585,13 +688,16 @@
 
       const settled =
         !this.isDragging &&
+        !this.isTopBubbleTweening &&
         this.selectedSlot === null &&
         Math.abs(this.targetBallX - this.ballX) < 0.08 &&
         Math.abs(this.vx) < 0.08 &&
         Math.abs(this.ballX - this.baseX) < 0.08 &&
         Math.abs(this.baseVx) < 0.08 &&
         Math.abs(this.targetLift - this.lift) < 0.08 &&
-        Math.abs(this.vLift) < 0.08;
+        Math.abs(this.vLift) < 0.08 &&
+        Math.abs(this.targetTopCrestRadius - this.topCrestRadius) < 0.08 &&
+        Math.abs(this.targetTopBaseHalfWidth - this.topBaseHalfWidth) < 0.08;
 
       if (settled) {
         this.ballX = this.targetBallX;
@@ -751,13 +857,37 @@
         clearTimeout(this._selectHoldTimer);
         this._selectHoldTimer = null;
       }
+      if (this._stage3Timeline) {
+        this._stage3Timeline.kill();
+        this._stage3Timeline = null;
+      }
+      if (this._topWaveTween) {
+        this._topWaveTween.kill();
+        this._topWaveTween = null;
+      }
+      if (this._otherDiamondsTween) {
+        this._otherDiamondsTween.kill();
+        this._otherDiamondsTween = null;
+      }
+      this.isTopBubbleTweening = false;
       this.selectedSlot = null;
+      this._topBebasActive = false;
+      if (this.topActiveTitle) {
+        if (typeof gsap !== 'undefined') gsap.killTweensOf(this.topActiveTitle);
+        this.topActiveTitle.style.display = 'none';
+      }
+      this.otherLift = 0;
+      this.targetOtherLift = 0;
       this.selectedLift = 0;
       this.targetSelectedLift = 0;
+      const topLiftInit = this.getTopLiftParams(getWaveConfig());
+      this.targetTopCrestRadius = topLiftInit.crestRadius;
+      this.targetTopBaseHalfWidth = topLiftInit.baseHalfWidth;
       this.dragOriginSlot = activeIdx;
       this.hasLeftOriginSlot = false;
       this.usingTopDock = this.isTopDockMode();
       this.dragOriginBallX = startSlotX;
+      if (pt.isTouch) this.attachTouchMove();
     },
 
     onPointerMove(e) {
@@ -782,6 +912,7 @@
           // Vertical scroll gesture — do not hijack
           this.cancelledForScroll = true;
           this.isTracking = false;
+          this.detachTouchMove();
           return;
         }
         if (Math.abs(dx) < cfg.dragThreshold) return;
@@ -848,6 +979,7 @@
       const wasDragging = this.isDragging;
       this.isTracking = false;
       this.isDragging = false;
+      this.detachTouchMove();
       this.setBodyDragLock(false);
       this.activePointerId = null;
 
@@ -882,15 +1014,112 @@
         if (this.usingTopDock) {
           const topLift = this.getTopLiftParams(cfg);
           this.selectedSlot = targetSlot;
-          this.selectedLift = topLift.dragLift;
-          this.targetSelectedLift = topLift.dragLift;
-          if (this._selectHoldTimer) clearTimeout(this._selectHoldTimer);
-          const holdMs = dockCfg.selectHoldMs !== undefined ? dockCfg.selectHoldMs : 240;
-          this._selectHoldTimer = setTimeout(() => {
+          this.selectedLift = Math.max(this.lift, topLift.dragLift);
+          this.targetSelectedLift = topLift.selectLift;
+          this.otherLift = this.lift;
+          this.targetOtherLift = cfg.restingLift;
+          this.targetLift = topLift.selectLift;
+          this.targetTopCrestRadius = topLift.selectCrestRadius;
+          this.targetTopBaseHalfWidth = topLift.selectBaseHalfWidth;
+
+          if (this._selectHoldTimer) {
+            clearTimeout(this._selectHoldTimer);
             this._selectHoldTimer = null;
-            this.targetSelectedLift = cfg.restingLift;
-            this.ensureLoop();
-          }, holdMs);
+          }
+          if (this._stage3Timeline) {
+            this._stage3Timeline.kill();
+            this._stage3Timeline = null;
+          }
+          if (this._otherDiamondsTween) {
+            this._otherDiamondsTween.kill();
+            this._otherDiamondsTween = null;
+          }
+          if (this._topWaveTween) {
+            this._topWaveTween.kill();
+            this._topWaveTween = null;
+          }
+
+          const retractCrest = dockCfg.retractCrestRadius !== undefined ? dockCfg.retractCrestRadius : 90;
+          const retractHalfW = dockCfg.retractBaseHalfWidth !== undefined ? dockCfg.retractBaseHalfWidth : 210;
+
+          if (typeof gsap !== 'undefined' && typeof gsap.timeline === 'function') {
+            const otherDur = dockCfg.otherRetractDuration !== undefined ? dockCfg.otherRetractDuration : 0.20;
+            const otherEase = dockCfg.otherRetractEase || 'back.in(1.4)';
+            const shrinkDur = dockCfg.selectShrinkDuration !== undefined ? dockCfg.selectShrinkDuration : 0.08;
+            const shrinkLift = dockCfg.selectShrinkLift !== undefined ? dockCfg.selectShrinkLift : 30;
+            const shrinkCrest = Math.max(16, topLift.crestRadius * 0.78);
+            const shrinkHalfW = Math.max(60, topLift.baseHalfWidth * 0.84);
+            const bloomDur = dockCfg.selectWaveDuration !== undefined ? dockCfg.selectWaveDuration : 0.20;
+            const bloomEase = dockCfg.selectWaveEase || 'power3.out';
+            const holdSec = (dockCfg.selectHoldMs !== undefined ? dockCfg.selectHoldMs : 280) / 1000;
+            const retractDur = dockCfg.retractDuration !== undefined ? dockCfg.retractDuration : 0.26;
+            const retractEase = dockCfg.retractEase || 'power3.out';
+
+            this.isTopBubbleTweening = true;
+            const tl = gsap.timeline({
+              onComplete: () => {
+                this._stage3Timeline = null;
+                this.isTopBubbleTweening = false;
+                this.selectedSlot = null;
+                this.selectedLift = 0;
+                this.otherLift = 0;
+                this.lift = cfg.restingLift;
+                this.targetLift = cfg.restingLift;
+                this.topCrestRadius = topLift.crestRadius;
+                this.targetTopCrestRadius = topLift.crestRadius;
+                this.topBaseHalfWidth = topLift.baseHalfWidth;
+                this.targetTopBaseHalfWidth = topLift.baseHalfWidth;
+                this._topBebasActive = false;
+                if (this.topActiveTitle) this.topActiveTitle.style.display = 'none';
+                this.render();
+              }
+            });
+            this._stage3Timeline = tl;
+
+            // Beat 0: Other diamonds exit upward first (back.in) while wave gently tucks in
+            tl.to(this, {
+              otherLift: cfg.restingLift,
+              duration: otherDur,
+              ease: otherEase
+            }, 0);
+            tl.to(this, {
+              lift: shrinkLift,
+              topCrestRadius: shrinkCrest,
+              topBaseHalfWidth: shrinkHalfW,
+              duration: shrinkDur,
+              ease: 'power2.out'
+            }, 0);
+
+            // Beat 1: Wave blooms smoothly into the Stage 3 circle
+            tl.to(this, {
+              lift: topLift.selectLift,
+              topCrestRadius: topLift.selectCrestRadius,
+              topBaseHalfWidth: topLift.selectBaseHalfWidth,
+              duration: bloomDur,
+              ease: bloomEase
+            }, shrinkDur);
+
+            // Beat 2 & 3: Hold for holdSec, then flatten curve into a straight line as it eases out upward
+            tl.to(this, {
+              lift: cfg.restingLift,
+              selectedLift: cfg.restingLift,
+              topCrestRadius: retractCrest,
+              topBaseHalfWidth: retractHalfW,
+              duration: retractDur,
+              ease: retractEase
+            }, `+=${holdSec}`);
+          } else {
+            this.isTopBubbleTweening = false;
+            const holdMs = dockCfg.selectHoldMs !== undefined ? dockCfg.selectHoldMs : 280;
+            this._selectHoldTimer = setTimeout(() => {
+              this._selectHoldTimer = null;
+              this.targetLift = cfg.restingLift;
+              this.targetSelectedLift = cfg.restingLift;
+              this.targetTopCrestRadius = retractCrest;
+              this.targetTopBaseHalfWidth = retractHalfW;
+              this.ensureLoop();
+            }, holdMs);
+          }
         }
       } else {
         // Slow in-between drop with no swipe intent: blur & restore original active button
@@ -902,7 +1131,9 @@
       }
 
       this.targetBallX = centers[targetSlot] !== undefined ? centers[targetSlot] : this.targetBallX;
-      this.targetLift = cfg.restingLift;
+      if (!didSelect || !this.usingTopDock) {
+        this.targetLift = cfg.restingLift;
+      }
       this.ensureLoop();
     },
 
@@ -914,6 +1145,7 @@
       const wasDragging = this.isDragging;
       this.isTracking = false;
       this.isDragging = false;
+      this.detachTouchMove();
       this.setBodyDragLock(false);
       this.activePointerId = null;
 
@@ -934,14 +1166,31 @@
       this.ensureLoop();
     },
 
+    attachTouchMove() {
+      if (this._touchMoveAttached || typeof document === 'undefined') return;
+      if (!this._boundTouchMove) {
+        this._boundTouchMove = (e) => this.onPointerMove(e);
+      }
+      this._touchMoveAttached = true;
+      document.addEventListener('touchmove', this._boundTouchMove, { passive: false });
+    },
+
+    detachTouchMove() {
+      if (!this._touchMoveAttached || typeof document === 'undefined') return;
+      this._touchMoveAttached = false;
+      if (typeof document.removeEventListener === 'function' && this._boundTouchMove) {
+        document.removeEventListener('touchmove', this._boundTouchMove, { passive: false });
+      }
+    },
+
     init() {
       this.applyConfig();
 
       if (!this._bound && typeof document !== 'undefined') {
         this._bound = true;
-        // Touch events (non-passive touchmove prevents mobile browser scroll/cancel hijacking)
+        this._boundTouchMove = (e) => this.onPointerMove(e);
+        // Passive touch listeners while idle; non-passive touchmove only attaches during an active tracked drag
         document.addEventListener('touchstart', (e) => this.onPointerDown(e), { passive: true });
-        document.addEventListener('touchmove', (e) => this.onPointerMove(e), { passive: false });
         document.addEventListener('touchend', (e) => this.onPointerUp(e), { passive: true });
         document.addEventListener('touchcancel', (e) => this.onPointerCancel(e), { passive: true });
         // Mouse events

@@ -54,9 +54,22 @@
       let isCardPress = false;
       let canPeel = true;
       let activeCardRect = null;
+      let moveRafId = null;
+      let moveIsTouch = false;
 
       const duration = 0.4;
       const customEase = "back.out(1.2)";
+      const effectiveOpenPeel = {
+        ...greenPeelClosedState,
+        ...greenPeelOpenState,
+        ...activeFlapOpenState
+      };
+      const baseP1x = effectiveOpenPeel.innerP1x !== undefined ? effectiveOpenPeel.innerP1x : 60;
+      const baseP1y = effectiveOpenPeel.innerP1y !== undefined ? effectiveOpenPeel.innerP1y : 0;
+      const baseP2x = effectiveOpenPeel.innerP2x !== undefined ? effectiveOpenPeel.innerP2x : 60;
+      const baseP2y = effectiveOpenPeel.innerP2y !== undefined ? effectiveOpenPeel.innerP2y : 60;
+      const baseP3x = effectiveOpenPeel.innerP3x !== undefined ? effectiveOpenPeel.innerP3x : 0;
+      const baseP3y = effectiveOpenPeel.innerP3y !== undefined ? effectiveOpenPeel.innerP3y : 60;
 
       function updateProximity() {
         // If flyaway animation is running or card is not dragging, NEVER recompute proximity!
@@ -80,6 +93,37 @@
         });
       }
 
+      function applyPeelFrame() {
+        moveRafId = null;
+        if (!isDragging || isFlyingAway) return;
+
+        const rawDx = startX - currentMouseX;
+        const rawDy = startY - currentMouseY;
+
+        const dragMultiplier = moveIsTouch ? 1.6 : 1.0;
+        const computedDx = rawDx > 0 ? rawDx * dragMultiplier : rawDx;
+        const computedDy = rawDy > 0 ? rawDy * dragMultiplier : rawDy;
+
+        const dragDistanceX = Math.max(-cardProps.clipX, computedDx);
+        const dragDistanceY = Math.max(-cardProps.clipY, computedDy);
+
+        const swayX = Math.sin(dragDistanceY * 0.05) * 12;
+        const swayY = Math.sin(dragDistanceX * 0.05) * 12;
+
+        if (window.gsap) {
+          gsap.killTweensOf(state, 'clipX,clipY,innerP1x,innerP1y,innerP2x,innerP2y,innerP3x,innerP3y');
+        }
+        state.clipX = Math.max(0, cardProps.clipX + dragDistanceX + swayX);
+        state.clipY = Math.max(0, cardProps.clipY + dragDistanceY + swayY);
+        state.innerP1x = Math.max(0, baseP1x + dragDistanceX + swayX);
+        state.innerP1y = Math.max(0, baseP1y);
+        state.innerP3x = Math.max(0, baseP3x);
+        state.innerP3y = Math.max(0, baseP3y + dragDistanceY + swayY);
+        state.innerP2x = Math.max(0, baseP2x + dragDistanceX);
+        state.innerP2y = Math.max(0, baseP2y + dragDistanceY);
+        if (typeof render === 'function') render();
+      }
+
       // THE PROXIMITY LOGIC (Mouse / Touch move)
       function handleMouseMove(e) {
         if (!isDragging) return;
@@ -87,8 +131,9 @@
         const isRealEvent = e && e.type && e.type !== 'fake';
 
         if (isRealEvent) {
-          currentMouseX = e.touches ? e.touches[0].clientX : e.clientX;
-          currentMouseY = e.touches ? e.touches[0].clientY : e.clientY;
+          moveIsTouch = !!(e && e.touches);
+          currentMouseX = moveIsTouch ? e.touches[0].clientX : e.clientX;
+          currentMouseY = moveIsTouch ? e.touches[0].clientY : e.clientY;
 
           if (!canPeel) {
             const moveDist = Math.hypot(currentMouseX - initialPressX, currentMouseY - initialPressY);
@@ -102,55 +147,30 @@
 
           if (e.cancelable && e.preventDefault) e.preventDefault();
         } else {
+          moveIsTouch = false;
           currentMouseX = e.clientX;
           currentMouseY = e.clientY;
         }
 
-        const rawDx = startX - currentMouseX;
-        const rawDy = startY - currentMouseY;
+        if (e && e.isInstant) {
+          applyPeelFrame();
+          return;
+        }
 
-        const dragMultiplier = (e && e.touches) ? 1.6 : 1.0;
-        const computedDx = rawDx > 0 ? rawDx * dragMultiplier : rawDx;
-        const computedDy = rawDy > 0 ? rawDy * dragMultiplier : rawDy;
-
-        const dragDistanceX = Math.max(-cardProps.clipX, computedDx);
-        const dragDistanceY = Math.max(-cardProps.clipY, computedDy);
-
-        const swayX = Math.sin(dragDistanceY * 0.05) * 12;
-        const swayY = Math.sin(dragDistanceX * 0.05) * 12;
-
-        const effectiveOpenPeel = {
-          ...greenPeelClosedState,
-          ...greenPeelOpenState,
-          ...activeFlapOpenState
-        };
-        const baseP1x = effectiveOpenPeel.innerP1x !== undefined ? effectiveOpenPeel.innerP1x : 60;
-        const baseP1y = effectiveOpenPeel.innerP1y !== undefined ? effectiveOpenPeel.innerP1y : 0;
-        const baseP2x = effectiveOpenPeel.innerP2x !== undefined ? effectiveOpenPeel.innerP2x : 60;
-        const baseP2y = effectiveOpenPeel.innerP2y !== undefined ? effectiveOpenPeel.innerP2y : 60;
-        const baseP3x = effectiveOpenPeel.innerP3x !== undefined ? effectiveOpenPeel.innerP3x : 0;
-        const baseP3y = effectiveOpenPeel.innerP3y !== undefined ? effectiveOpenPeel.innerP3y : 60;
-
-        if (window.gsap) {
-          gsap.to(state, {
-            clipX: Math.max(0, cardProps.clipX + dragDistanceX + swayX),
-            clipY: Math.max(0, cardProps.clipY + dragDistanceY + swayY),
-            innerP1x: Math.max(0, baseP1x + dragDistanceX + swayX),
-            innerP1y: Math.max(0, baseP1y),
-            innerP3x: Math.max(0, baseP3x),
-            innerP3y: Math.max(0, baseP3y + dragDistanceY + swayY),
-            innerP2x: Math.max(0, baseP2x + dragDistanceX),
-            innerP2y: Math.max(0, baseP2y + dragDistanceY),
-            duration: 0,
-            overwrite: "auto",
-            onUpdate: render
-          });
+        if (!moveRafId && typeof requestAnimationFrame === 'function') {
+          moveRafId = requestAnimationFrame(applyPeelFrame);
+        } else if (typeof requestAnimationFrame !== 'function') {
+          applyPeelFrame();
         }
       }
 
       // THE RELEASE LOGIC
       function handleMouseUp(e) {
         document.body.classList.remove('is-peeling');
+        if (moveRafId && typeof cancelAnimationFrame === 'function') {
+          cancelAnimationFrame(moveRafId);
+          moveRafId = null;
+        }
         if (!isDragging) return;
         isDragging = false;
         activeCardRect = null;

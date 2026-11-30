@@ -105,7 +105,7 @@ body.is-widescreen .top-header-wrap {
   align-items: flex-start;
   /* Anchors rectangle to top edge */
   width: 100%;
-  padding: 48px var(--grid-padding-x, 16px) 0;
+  padding: 48px 0 0;
   margin: 0 auto;
   margin-bottom: var(--hero-gap-bottom, 72px);
 }
@@ -117,12 +117,11 @@ body.is-widescreen .top-header-wrap {
   position: relative;
   overflow: visible;
   width: 100%;
-  max-width: 300px;
-  /* Single column: matches card width */
+  max-width: none;
   height: var(--hero-height-mobile, 150px);
   /* Mobile height */
   background-color: var(--hero-bg, #282828ff);
-  border-radius: var(--hero-radius, 4px);
+  border-radius: 0;
   touch-action: pan-y;
   /* Rescaling transitions turned off for instant responsive snapping */
 }
@@ -316,8 +315,10 @@ body.is-widescreen .top-header-wrap {
   display: flex;
   justify-content: center;
   pointer-events: none;
-  z-index: 1; /* Sits behind flap (z-index: 2) and diamond (z-index: 4) */
-  overflow: hidden; /* Clips anything that moves above the bottom edge (y < 0), giving physical occlusion behind the hero rectangle */
+  z-index: 1;
+  /* Sits behind flap (z-index: 2) and diamond (z-index: 4) */
+  overflow: hidden;
+  /* Clips anything that moves above the bottom edge (y < 0), giving physical occlusion behind the hero rectangle */
 }
 
 .hero-diamond-label {
@@ -335,9 +336,19 @@ body.is-widescreen .top-header-wrap {
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
-  opacity: 1; /* PURE PHYSICAL GEOMETRY - ZERO OPACITY FADING */
+  opacity: 1;
+  /* PURE PHYSICAL GEOMETRY - ZERO OPACITY FADING */
   transform: translate(-50%, 26px);
   will-change: transform;
+}
+
+.hero-diamond-flap-content-mask {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
 }
 
 .hero-diamond-content-clipper {
@@ -345,9 +356,8 @@ body.is-widescreen .top-header-wrap {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  overflow: hidden;
+  overflow: visible;
   pointer-events: none;
-  z-index: 2;
 }
 
 .hero-diamond-content {
@@ -362,7 +372,8 @@ body.is-widescreen .top-header-wrap {
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
-  opacity: 1; /* Pure downward slide-in reveal — zero opacity fading */
+  opacity: 1;
+  /* Pure downward slide-in reveal — zero opacity fading */
   will-change: transform;
 }
 
@@ -379,7 +390,8 @@ body.is-widescreen .top-header-wrap {
   border-radius: 0 0 var(--hero-radius, 4px) var(--hero-radius, 4px);
   overflow: hidden;
   pointer-events: none;
-  z-index: 3; /* Above hero-group background, below hero-diamonds-wrap (z-index: 10) */
+  z-index: 3;
+  /* Above hero-group background, below hero-diamonds-wrap (z-index: 10) */
   will-change: transform;
   transform: translateZ(0);
 }
@@ -402,7 +414,7 @@ body.is-widescreen .top-header-wrap {
   top: 0;
   left: 0;
   width: 100%;
-  height: 110px;
+  height: 130px;
   pointer-events: none;
   z-index: 900;
   overflow: hidden;
@@ -467,7 +479,7 @@ body.is-widescreen .top-header-wrap {
   top: 0;
   left: 0;
   width: 100%;
-  height: 110px;
+  height: 130px;
   pointer-events: none;
   z-index: 2;
 }
@@ -489,14 +501,30 @@ body.is-widescreen .top-header-wrap {
   will-change: transform;
 }
 
+.hero-top-active-title {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, 72px);
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 20px;
+  color: #000000;
+  letter-spacing: 0;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 1;
+  will-change: transform;
+}
+
 @media (min-width: 768px) {
   .hero-section {
-    padding: 48px 2rem 0;
+    padding: 48px 0 0;
   }
 
   .hero-rect {
-    max-width: calc(300px * 2 + var(--grid-gap, 32px));
-    /* 2 columns: matches 2 cards + gap (632px) */
+    max-width: none;
     height: var(--hero-height, 200px);
     /* Desktop height */
   }
@@ -504,5 +532,5 @@ body.is-widescreen .top-header-wrap {
 
 /* Widescreen: Panoramic expansion */
 body.is-widescreen .hero-rect {
-  max-width: calc(300px * 4 + 36px * 3);
+  max-width: none;
 }
